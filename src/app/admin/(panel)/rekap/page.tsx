@@ -53,6 +53,18 @@ export default function Rekap() {
         </select>
         <a className="btn" href={csv}>Unduh CSV/Excel</a>
         <button className="btn-ghost" onClick={() => window.print()}>Cetak</button>
+        {rows.length > 0 && (
+          <button
+            className="btn-ghost border-red-300 text-red-600 hover:bg-red-50"
+            onClick={async () => {
+              if (!confirm(`Reset SEMUA data pengerjaan (${rows.length} peserta) pada ${ex?.judul}?\n\nSoal dan daftar siswa TIDAK terhapus.`)) return;
+              await fetch(`/api/admin/rekap?examId=${examId}`, { method: "DELETE" });
+              load();
+            }}
+          >
+            Reset Semua Peserta
+          </button>
+        )}
         <span className="text-sm text-slate-500">{rows.length} sudah masuk · {rows.filter((r) => r.sedangMengerjakan).length} sedang mengerjakan · {belum.length} belum masuk</span>
       </div>
 

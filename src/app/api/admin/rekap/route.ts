@@ -79,3 +79,12 @@ export async function GET(req: Request) {
     belum,
   });
 }
+
+// Reset semua sesi/jawaban peserta pada satu ujian (soal & data siswa tetap aman)
+export async function DELETE(req: Request) {
+  if (!(await isAdmin())) return unauthorized();
+  const examId = new URL(req.url).searchParams.get("examId") || "";
+  if (!examId) return Response.json({ error: "examId wajib" }, { status: 400 });
+  const r = await prisma.submission.deleteMany({ where: { examId } });
+  return Response.json({ ok: true, deleted: r.count });
+}
