@@ -4,7 +4,7 @@
 
 body {
   background-color: #f4f6f9;
-  @apply text-slate-800;
+  @apply overflow-x-hidden text-slate-800;
   -webkit-tap-highlight-color: transparent;
 }
 .btn {

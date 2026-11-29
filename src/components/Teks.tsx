@@ -32,13 +32,13 @@ export function Teks({ children, className = "" }: { children: string; className
         if (!line.trim()) return <div key={i} className="h-3" />;
         if (arabRatio(line) > 0.7)
           return (
-            <div key={i} dir="rtl" lang="ar" className="arab-block">
+            <div key={i} dir="rtl" lang="ar" className="arab-block break-words">
               {renderUnderline(line)}
             </div>
           );
         const parts = line.split(ARAB_RUN);
         return (
-          <p key={i} className="whitespace-pre-wrap leading-relaxed">
+          <p key={i} className="whitespace-pre-wrap break-words leading-relaxed" style={{ overflowWrap: "anywhere" }}>
             {parts.map((p, j) =>
               j % 2 === 1 ? (
                 <span key={j} dir="rtl" lang="ar" className="arab-inline">
