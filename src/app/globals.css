@@ -3,56 +3,41 @@
 @tailwind utilities;
 
 body {
-  @apply bg-slate-50 text-slate-800;
+  background-color: #f4f6f9;
+  @apply text-slate-800;
   -webkit-tap-highlight-color: transparent;
 }
-
 .btn {
-  @apply inline-flex min-h-[46px] items-center justify-center rounded-xl bg-nu px-4 py-2.5 text-base font-semibold text-white transition active:scale-[0.99] hover:bg-nu-dark disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition active:scale-[0.99] hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50 sm:text-base;
 }
-
 .btn-ghost {
-  @apply inline-flex min-h-[42px] items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 active:bg-slate-100 hover:bg-slate-100 disabled:opacity-50;
+  @apply inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition active:bg-slate-100 hover:bg-slate-50 disabled:opacity-50;
 }
-
 .input {
-  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base outline-none focus:border-nu focus:ring-2 focus:ring-nu/20;
+  @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-base outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20;
 }
-
 .card {
-  @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5;
+  @apply rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5;
 }
-
 .label {
   @apply mb-1.5 block text-sm font-semibold text-slate-700;
 }
-
 .arab-block {
   direction: rtl;
   text-align: right;
   font-family: var(--font-quran), var(--font-amiri), serif;
-  font-size: 1.45rem;
+  font-size: 1.55em;
   line-height: 2.5;
   padding: 0.25rem 0;
 }
-
-@media (min-width: 640px) {
-  .arab-block {
-    font-size: 1.75rem;
-    line-height: 2.6;
-  }
-}
-
 .arab-inline {
   font-family: var(--font-amiri), serif;
-  font-size: 1.2em;
+  font-size: 1.25em;
 }
-
 @media print {
   .no-print {
     display: none !important;
   }
-
   body {
     background: white;
   }
