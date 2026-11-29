@@ -12,6 +12,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     ["/admin/koreksi", "Koreksi Isian"],
     ["/admin/ujian", "Ujian & Soal"],
     ["/admin/siswa", "Data Siswa"],
+    ["/admin/akun", "Akun"],
   ];
   return (
     <div>

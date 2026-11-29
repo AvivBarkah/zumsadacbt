@@ -8,6 +8,13 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+model AdminUser {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  updatedAt    DateTime @updatedAt
+}
+
 model Student {
   id           String       @id @default(cuid())
   nama         String

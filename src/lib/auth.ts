@@ -9,33 +9,47 @@ function sign(v: string) {
   return crypto.createHmac("sha256", SECRET()).update(v).digest("hex");
 }
 
-export function makeAdminToken() {
+export function hashPassword(password: string) {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+
+export function verifyPassword(password: string, stored: string) {
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash) return false;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const expected = Buffer.from(hash, "hex");
+  if (derived.length !== expected.length) return false;
+  return crypto.timingSafeEqual(derived, expected);
+}
+
+export function makeAdminToken(adminId: string) {
   const exp = Date.now() + 1000 * 60 * 60 * 12; // 12 jam
-  const v = String(exp);
+  const v = `${adminId}.${exp}`;
   return `${v}.${sign(v)}`;
 }
 
-export function verifyAdminToken(t?: string | null) {
-  if (!t) return false;
-  const [v, s] = t.split(".");
-  if (!v || !s) return false;
+export function getAdminIdFromToken(t?: string | null): string | null {
+  if (!t) return null;
+  const parts = t.split(".");
+  if (parts.length !== 3) return null;
+  const [adminId, exp, sig] = parts;
+  const v = `${adminId}.${exp}`;
   const good = sign(v);
-  if (s.length !== good.length) return false;
-  if (!crypto.timingSafeEqual(Buffer.from(s), Buffer.from(good))) return false;
-  return Number(v) > Date.now();
+  if (sig.length !== good.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
+  if (Number(exp) <= Date.now()) return null;
+  return adminId;
+}
+
+export async function getAdminId() {
+  const c = await cookies();
+  return getAdminIdFromToken(c.get(ADMIN_COOKIE)?.value);
 }
 
 export async function isAdmin() {
-  const c = await cookies();
-  return verifyAdminToken(c.get(ADMIN_COOKIE)?.value);
-}
-
-export function checkPassword(input: string) {
-  const real = process.env.ADMIN_PASSWORD || "";
-  if (!real) return false;
-  const a = crypto.createHash("sha256").update(input).digest();
-  const b = crypto.createHash("sha256").update(real).digest();
-  return crypto.timingSafeEqual(a, b);
+  return !!(await getAdminId());
 }
 
 export async function unauthorized() {

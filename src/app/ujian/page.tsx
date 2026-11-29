@@ -195,11 +195,10 @@ export default function Ujian() {
                   {q.opsi.map((o, i) => (
                     <label
                       key={o.key}
-                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition active:scale-[0.995] ${
-                        ans[q.id] === o.key
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition active:scale-[0.995] ${ans[q.id] === o.key
                           ? "border-nu bg-nu-light ring-1 ring-nu"
                           : "border-slate-200 bg-white hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       <input
                         type="radio"
