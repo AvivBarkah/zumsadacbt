@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Student {
+  id           String       @id @default(cuid())
+  nama         String
+  ruangKelas   String
+  noAbsen      Int
+  jenisKelamin String?
+  jurusan      String
+  isManual     Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  submissions  Submission[]
+
+  @@unique([ruangKelas, noAbsen, nama])
+  @@index([ruangKelas])
+}
+
+model Exam {
+  id             String       @id @default(cuid())
+  judul          String
+  tingkat        String // "XI" | "XII"
+  durasiMenit    Int          @default(60)
+  toleransiMenit Int          @default(10)
+  minMenit       Int          @default(30)
+  acakSoal       Boolean      @default(true)
+  acakOpsi       Boolean      @default(true)
+  isActive       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  questions      Question[]
+  submissions    Submission[]
+}
+
+model Question {
+  id      String   @id @default(cuid())
+  examId  String
+  exam    Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  urutan  Int
+  tipe    String // "PG" | "ISIAN"
+  teks    String
+  opsi    String[] // urutan A, B, C, D, E
+  kunci   String? // "A".."E" untuk PG
+  bobot   Float    @default(1)
+  answers Answer[]
+
+  @@index([examId])
+}
+
+model Submission {
+  id            String      @id @default(cuid())
+  examId        String
+  exam          Exam        @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       Student     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  nomorPeserta  String
+  mulai         DateTime    @default(now())
+  selesai       DateTime?
+  seed          Int
+  ip            String?
+  answers       Answer[]
+  violations    Violation[]
+
+  @@unique([examId, studentId])
+}
+
+model Answer {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  questionId   String
+  question     Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  jawaban      String     @default("")
+  skor         Float? // skor manual untuk ISIAN
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([submissionId, questionId])
+}
+
+model Violation {
+  id           String     @id @default(cuid())
+  submissionId String
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  tipe         String // KELUAR | MUAT_ULANG | IP_BERBEDA
+  detail       String?
+  durasi       Int? // detik
+  createdAt    DateTime   @default(now())
+
+  @@index([submissionId])
+}

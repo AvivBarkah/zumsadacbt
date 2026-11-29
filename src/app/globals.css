@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  @apply bg-slate-50 text-slate-800;
+}
+.btn {
+  @apply inline-flex items-center justify-center rounded-lg bg-nu px-4 py-2 font-semibold text-white transition hover:bg-nu-dark disabled:cursor-not-allowed disabled:opacity-50;
+}
+.btn-ghost {
+  @apply inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50;
+}
+.input {
+  @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 outline-none focus:border-nu focus:ring-2 focus:ring-nu/20;
+}
+.card {
+  @apply rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+}
+.label {
+  @apply mb-1 block text-sm font-medium text-slate-700;
+}
+.arab-block {
+  direction: rtl;
+  text-align: right;
+  font-family: var(--font-quran), var(--font-amiri), serif;
+  font-size: 1.75rem;
+  line-height: 2.6;
+}
+.arab-inline {
+  font-family: var(--font-amiri), serif;
+  font-size: 1.25em;
+}
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}

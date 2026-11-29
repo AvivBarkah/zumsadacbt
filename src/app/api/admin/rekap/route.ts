@@ -1,0 +1,81 @@
+import { prisma } from "@/lib/db";
+import { isAdmin, unauthorized } from "@/lib/auth";
+import { deadline, hitung, statusPelanggaran } from "@/lib/score";
+
+export const dynamic = "force-dynamic";
+
+const csvCell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+export async function GET(req: Request) {
+  if (!(await isAdmin())) return unauthorized();
+  const u = new URL(req.url);
+  const examId = u.searchParams.get("examId") || "";
+  const kelas = u.searchParams.get("kelas") || "";
+  const exam = await prisma.exam.findUnique({
+    where: { id: examId },
+    include: { questions: true },
+  });
+  if (!exam) return Response.json({ error: "Ujian tidak ada" }, { status: 404 });
+
+  const subs = await prisma.submission.findMany({
+    where: { examId, ...(kelas ? { student: { ruangKelas: kelas } } : {}) },
+    include: { student: true, answers: true, violations: true },
+  });
+
+  const rows = subs
+    .map((s) => {
+      const h = hitung(s, exam.questions);
+      const v = statusPelanggaran(s.violations);
+      const dl = deadline(exam, s.mulai);
+      const selesai = s.selesai || (Date.now() > dl.getTime() ? dl : null);
+      const batas = s.mulai.getTime() + exam.durasiMenit * 60000;
+      return {
+        id: s.id,
+        nomorPeserta: s.nomorPeserta,
+        nama: s.student.nama,
+        kelas: s.student.ruangKelas,
+        noAbsen: s.student.noAbsen,
+        jurusan: s.student.jurusan,
+        isManual: s.student.isManual,
+        mulai: s.mulai,
+        selesai,
+        sedangMengerjakan: !selesai,
+        terlambat: !!selesai && selesai.getTime() > batas + 5000,
+        durasiMenit: selesai ? Math.round((selesai.getTime() - s.mulai.getTime()) / 60000) : null,
+        ...h,
+        ...v,
+      };
+    })
+    .sort((a, b) => a.kelas.localeCompare(b.kelas, "id", { numeric: true }) || a.noAbsen - b.noAbsen);
+
+  if (u.searchParams.get("format") === "csv") {
+    const head = ["Kelas","No Absen","Nama","Jurusan","Nomor Peserta","Poin PG","Poin Isian","Poin Maks","Nilai","Durasi (menit)","Terlambat","Keluar Halaman (x)","Total Keluar (detik)","Status Pelanggaran","Data Manual"];
+    const lines = rows.map((r) => [
+      r.kelas, r.noAbsen, r.nama, r.jurusan, r.nomorPeserta, r.pgPoin, r.isianPoin, r.maxPoin,
+      r.nilai.toFixed(2), r.durasiMenit ?? "", r.terlambat ? "Ya" : "", r.keluar, r.totalDetik,
+      r.status, r.isManual ? "Ya" : "",
+    ].map(csvCell).join(","));
+    const body = "\uFEFF" + [head.map(csvCell).join(","), ...lines].join("\r\n");
+    return new Response(body, {
+      headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="rekap-${exam.tingkat}${kelas ? "-" + kelas : ""}.csv"`,
+      },
+    });
+  }
+
+  const sudah = new Set(subs.map((s) => s.studentId));
+  const peserta = await prisma.student.findMany({
+    where: { ruangKelas: { startsWith: exam.tingkat + "-" }, ...(kelas ? { ruangKelas: kelas } : {}) },
+    orderBy: [{ ruangKelas: "asc" }, { noAbsen: "asc" }],
+  });
+  const belum = peserta
+    .filter((s) => !sudah.has(s.id))
+    .map((s) => ({ id: s.id, nama: s.nama, kelas: s.ruangKelas, noAbsen: s.noAbsen }));
+
+  return Response.json({
+    exam: { id: exam.id, judul: exam.judul, tingkat: exam.tingkat, maxPoin: exam.questions.reduce((a, q) => a + q.bobot, 0) },
+    rows,
+    belum,
+  });
+}
