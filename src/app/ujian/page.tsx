@@ -10,30 +10,30 @@ type Data = {
   serverNow?: number; mulai?: number; durasiMs?: number; toleransiMs?: number; minMs?: number;
   questions?: Q[]; answers?: Record<string, string>;
 };
-type FontSize = "sm" | "base" | "lg";
 
-function formatTime(ms: number): string {
-  const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
-  const hrs = Math.floor(totalSeconds / 3600);
-  const mins = Math.floor((totalSeconds % 3600) / 60);
-  const secs = totalSeconds % 60;
+function formatTimer(ms: number): string {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
   const pad = (n: number) => n.toString().padStart(2, "0");
-  return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
 }
 
 export default function Ujian() {
   const router = useRouter();
   const [d, setD] = useState<Data | null>(null);
   const [ans, setAns] = useState<Record<string, string>>({});
-  const [flagged, setFlagged] = useState<Record<string, boolean>>({});
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [fontSize, setFontSize] = useState<FontSize>("base");
-  const [isNavOpen, setIsNavOpen] = useState(false);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [fontScale, setFontScale] = useState(100);
+  const [showSheet, setShowSheet] = useState(false);
+  const [filterJenis, setFilterJenis] = useState<"ALL" | "PG" | "ISIAN">("ALL");
+  const [showConfirm, setShowConfirm] = useState(false);
   const [now, setNow] = useState(0);
   const [warn, setWarn] = useState<{ n: number; durasi: number } | null>(null);
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState<"" | "ok" | "err">("");
+  const touchStartX = useRef<number | null>(null);
   const offset = useRef(0);
   const dirty = useRef(false);
   const ansRef = useRef(ans);
@@ -47,9 +47,7 @@ export default function Ujian() {
       if (j.selesai) return setD(j);
       offset.current = (j.serverNow || Date.now()) - Date.now();
       const local = JSON.parse(localStorage.getItem("cbt_ans_" + j.mulai) || "{}");
-      const localFlag = JSON.parse(localStorage.getItem("cbt_flag_" + j.mulai) || "{}");
       setAns({ ...local, ...(j.answers || {}) });
-      setFlagged(localFlag);
       setNow(Date.now() + offset.current);
       setD(j);
       if (sessionStorage.getItem("cbt_loaded")) {
@@ -79,10 +77,7 @@ export default function Ujian() {
 
   const selesaiKan = useCallback(() => {
     sessionStorage.removeItem("cbt_loaded");
-    if (d?.mulai) {
-      localStorage.removeItem("cbt_ans_" + d.mulai);
-      localStorage.removeItem("cbt_flag_" + d.mulai);
-    }
+    if (d?.mulai) localStorage.removeItem("cbt_ans_" + d.mulai);
     router.replace("/selesai");
   }, [d?.mulai, router]);
 
@@ -96,10 +91,6 @@ export default function Ujian() {
   useEffect(() => {
     if (d?.mulai) localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
   }, [ans, d?.mulai]);
-
-  useEffect(() => {
-    if (d?.mulai) localStorage.setItem("cbt_flag_" + d.mulai, JSON.stringify(flagged));
-  }, [flagged, d?.mulai]);
 
   useEffect(() => {
     if (!d?.mulai) return;
@@ -145,405 +136,426 @@ export default function Ujian() {
   useEffect(() => { if (d?.selesai) selesaiKan(); }, [d?.selesai, selesaiKan]);
 
   const qs = d?.questions || [];
-  const currentQuestion = qs[currentIndex];
-  const totalQuestions = qs.length;
+  const totalSoal = qs.length;
+  const soal = qs[currentIdx];
 
-  const setAnswer = useCallback((id: string, v: string) => {
-    dirty.current = true;
-    setSaving("");
-    setAns((a) => ({ ...a, [id]: v }));
-  }, []);
-
-  const toggleFlag = useCallback((id: string) => {
-    setFlagged((prev) => ({ ...prev, [id]: !prev[id] }));
-  }, []);
-
-  const goTo = useCallback((i: number) => {
-    setCurrentIndex(Math.max(0, Math.min(totalQuestions - 1, i)));
-    if (dirty.current) simpan();
-  }, [totalQuestions, simpan]);
-
-  // Keyboard navigation (ArrowLeft, ArrowRight, A-E untuk PG)
-  useEffect(() => {
-    if (!currentQuestion || showConfirmModal || warn) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === "TEXTAREA" || tag === "INPUT") return;
-      if (e.key === "ArrowRight" && currentIndex < totalQuestions - 1) {
-        goTo(currentIndex + 1);
-      } else if (e.key === "ArrowLeft" && currentIndex > 0) {
-        goTo(currentIndex - 1);
-      } else if (currentQuestion.tipe === "PG") {
-        const idx = "ABCDE".indexOf(e.key.toUpperCase());
-        if (idx >= 0 && currentQuestion.opsi[idx]) {
-          setAnswer(currentQuestion.id, currentQuestion.opsi[idx].key);
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentIndex, totalQuestions, currentQuestion, showConfirmModal, warn, goTo, setAnswer]);
-
-  const answeredCount = useMemo(
-    () => qs.filter((q) => (ans[q.id] || "").trim()).length,
+  const terjawabCount = useMemo(
+    () => qs.filter((q) => (ans[q.id] || "").trim().length > 0).length,
     [ans, qs]
   );
-  const flaggedCount = useMemo(
-    () => qs.filter((q) => flagged[q.id]).length,
-    [flagged, qs]
-  );
-  const progressPercent = totalQuestions ? Math.round((answeredCount / totalQuestions) * 100) : 0;
+  const progressPercent = totalSoal ? Math.round((terjawabCount / totalSoal) * 100) : 0;
+
+  const goTo = useCallback((i: number) => {
+    setCurrentIdx(Math.max(0, Math.min(totalSoal - 1, i)));
+    if (dirty.current) simpan();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [totalSoal, simpan]);
+
+  const setAnswer = (id: string, val: string) => {
+    dirty.current = true;
+    setSaving("");
+    setAns((prev) => ({ ...prev, [id]: val }));
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const diff = touchStartX.current - e.changedTouches[0].clientX;
+    if (diff > 65 && currentIdx < totalSoal - 1) {
+      goTo(currentIdx + 1);
+    } else if (diff < -65 && currentIdx > 0) {
+      goTo(currentIdx - 1);
+    }
+    touchStartX.current = null;
+  };
 
   if (!d) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 p-8 text-slate-500">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-slate-500">
         <div className="h-9 w-9 animate-spin rounded-full border-4 border-teal-600 border-t-transparent" />
-        <p className="font-semibold">Memuat soal ujian...</p>
+        <p className="text-sm font-semibold">Memuat soal ujian...</p>
       </div>
     );
   }
   if (d.selesai) return null;
 
+  const isLastSoal = currentIdx === totalSoal - 1;
   const canSend = now >= minReach;
-  const isTimeCritical = inTol || endMain - now < 300000;
-  const fontSizeClass = fontSize === "sm" ? "text-sm" : fontSize === "lg" ? "text-lg" : "text-base";
+  const isTimeCritical = inTol || endMain - now <= 300000;
   const lvl = warn ? (warn.n >= 3 ? 3 : warn.n) : 0;
 
   async function kirim() {
     const r = await simpan(true);
     if (r?.ok) { sent.current = true; selesaiKan(); }
-    else { setShowConfirmModal(false); setMsg(r?.error || "Gagal mengirim. Periksa koneksi lalu coba lagi."); }
+    else { setShowConfirm(false); setMsg(r?.error || "Gagal mengirim. Periksa koneksi lalu coba lagi."); }
   }
 
-  const QuestionNavigator = (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-slate-200 p-5">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-800">Navigasi Soal</h2>
-          <span className="text-xs font-medium text-slate-500">
-            {answeredCount}/{totalQuestions} Dijawab
-          </span>
-        </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+  return (
+    <div className="flex min-h-dvh flex-col select-none bg-slate-100">
+      <Kop judul={false} />
+
+      {/* STICKY MOBILE TOP BAR */}
+      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white shadow-sm">
+        {/* Progress Track */}
+        <div className="h-1 w-full bg-slate-100">
           <div
             className="h-full bg-teal-600 transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
-      </div>
 
-      <div className="flex-1 overflow-y-auto p-5">
-        <div className="grid grid-cols-5 gap-2.5">
-          {qs.map((q, idx) => {
-            const isCurrent = idx === currentIndex;
-            const isAnswered = Boolean((ans[q.id] || "").trim());
-            const isFlagged = Boolean(flagged[q.id]);
-
-            let btnStyle = "bg-white border-slate-200 text-slate-700 hover:bg-slate-50";
-            if (isFlagged) {
-              btnStyle = "bg-amber-400 border-amber-500 text-amber-950 font-bold";
-            } else if (isAnswered) {
-              btnStyle = "bg-emerald-500 border-emerald-600 text-white font-semibold";
-            }
-
-            return (
-              <button
-                key={q.id}
-                type="button"
-                onClick={() => {
-                  goTo(idx);
-                  setIsNavOpen(false);
-                }}
-                className={`flex h-10 cursor-pointer items-center justify-center rounded-lg border text-sm transition ${btnStyle} ${
-                  isCurrent ? "ring-2 ring-teal-600 ring-offset-2" : ""
-                }`}
-              >
-                {idx + 1}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Legenda */}
-        <div className="mt-6 space-y-2 border-t border-slate-100 pt-5 text-xs text-slate-600">
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-3.5 w-3.5 rounded bg-emerald-500" />
-            <span>Sudah Dijawab ({answeredCount})</span>
+        {/* Baris 1: Siswa & Timer */}
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-3.5 py-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l6.16-3.422A12.083 12.083 0 0112 21.5a12.083 12.083 0 01-6.16-10.922L12 14z" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-sm font-bold leading-tight text-slate-900">
+                {d.nama}
+              </div>
+              <div className="truncate text-[11px] text-slate-500">
+                {d.kelas} &bull; {d.judul}
+                {saving === "ok" && <span className="ml-1.5 text-emerald-600">✓</span>}
+                {saving === "err" && <span className="ml-1.5 text-rose-600">!</span>}
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-3.5 w-3.5 rounded bg-amber-400" />
-            <span>Ragu-ragu ({flaggedCount})</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="inline-block h-3.5 w-3.5 rounded border border-slate-300 bg-white" />
-            <span>Belum Dijawab ({totalQuestions - answeredCount})</span>
-          </div>
-        </div>
-      </div>
 
-      <div className="border-t border-slate-200 bg-slate-50 p-5">
-        <button
-          type="button"
-          disabled={!canSend}
-          onClick={() => { setIsNavOpen(false); setMsg(""); setShowConfirmModal(true); }}
-          className="w-full cursor-pointer rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {canSend ? "Selesai & Kumpulkan" : `Tunggu ${formatTime(minReach - now)}`}
-        </button>
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-800">
-      <Kop judul={false} />
-
-      {/* TOP NAVBAR */}
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm lg:px-6">
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-xs font-bold text-white">
-            CBT
-          </div>
-          <div className="truncate">
-            <h1 className="truncate text-sm font-bold text-slate-900 sm:text-base">{d.judul}</h1>
-            <p className="truncate text-xs text-slate-500">
-              {d.kelas} &bull; {d.nama}
-              {saving === "ok" && <span className="ml-2 text-emerald-600">✓ Tersimpan</span>}
-              {saving === "err" && <span className="ml-2 text-rose-600">! Gagal simpan</span>}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          {/* Timer */}
           <div
-            className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-sm font-bold ${
+            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1.5 font-mono text-xs font-bold ${
               isTimeCritical
                 ? "animate-pulse border-rose-200 bg-rose-50 text-rose-600"
                 : "border-slate-200 bg-slate-100 text-slate-800"
             }`}
             title={inTol ? "Waktu tambahan" : "Sisa waktu"}
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            {formatTime(inTol ? endAll - now : endMain - now)}
+            {formatTimer(inTol ? endAll - now : endMain - now)}
+          </div>
+        </div>
+
+        {/* Baris 2: Nomor Soal, Chip Jenis, Font Control */}
+        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-3.5 pb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
+              Soal
+              <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-md bg-teal-600 px-1.5 font-bold text-white">
+                {soal ? soal.no : "-"}
+              </span>
+              <span className="text-slate-400">/ {totalSoal}</span>
+            </span>
+            {soal && (
+              <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">
+                {soal.tipe === "PG" ? "PG" : "Isian"}
+              </span>
+            )}
           </div>
 
-          {/* Mobile Drawer Trigger */}
-          <button
-            type="button"
-            onClick={() => setIsNavOpen(true)}
-            className="cursor-pointer rounded-lg border border-slate-200 bg-white p-2 text-slate-700 hover:bg-slate-50 lg:hidden"
-            aria-label="Buka Navigasi Soal"
-          >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
+          <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+            <button
+              type="button"
+              onClick={() => setFontScale((s) => Math.max(85, s - 10))}
+              className="px-2.5 py-1 text-xs font-bold text-slate-600 active:bg-slate-200"
+              title="Perkecil teks"
+            >
+              A-
+            </button>
+            <span className="h-3.5 w-px bg-slate-200" />
+            <button
+              type="button"
+              onClick={() => setFontScale((s) => Math.min(135, s + 10))}
+              className="px-2.5 py-1 text-xs font-bold text-slate-600 active:bg-slate-200"
+              title="Perbesar teks"
+            >
+              A+
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* BODY LAYOUT */}
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 p-4 lg:flex-row lg:p-6">
-        {/* AREA SOAL (KIRI) */}
-        <main className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          {currentQuestion ? (
-            <>
-              {/* Header Soal */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/60 px-5 py-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="rounded-full bg-teal-600 px-3 py-1 text-xs font-bold text-white">
-                    Soal No. {currentIndex + 1}
-                  </span>
-                  <span className="rounded-full bg-slate-200/70 px-2.5 py-1 text-xs font-medium text-slate-700">
-                    {currentQuestion.tipe === "PG" ? "Pilihan Ganda" : "Isian / Uraian"}
-                  </span>
-                </div>
+      {/* MAIN CONTENT (SWIPEABLE) */}
+      <main
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="mx-auto w-full max-w-2xl flex-1 px-3.5 pb-28 pt-4"
+      >
+        {soal ? (
+          <div
+            className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6"
+            style={{ fontSize: `${fontScale}%` }}
+          >
+            {/* Teks Soal */}
+            <div className="mb-5 font-medium leading-relaxed text-slate-800">
+              <Teks>{soal.teks}</Teks>
+            </div>
 
-                {/* Pengatur Ukuran Font */}
-                <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-0.5">
-                  {(["sm", "base", "lg"] as FontSize[]).map((size, i) => (
+            {/* Tipe PG */}
+            {soal.tipe === "PG" ? (
+              <div className="space-y-2.5">
+                {soal.opsi.map((opt, i) => {
+                  const selected = ans[soal.id] === opt.key;
+                  const letter = String.fromCharCode(65 + i);
+                  return (
                     <button
-                      key={size}
+                      key={opt.key}
                       type="button"
-                      onClick={() => setFontSize(size)}
-                      className={`cursor-pointer rounded-md px-2 py-1 text-xs font-medium transition ${
-                        fontSize === size
-                          ? "bg-slate-800 text-white"
-                          : "text-slate-600 hover:bg-slate-100"
+                      onClick={() => setAnswer(soal.id, opt.key)}
+                      className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition active:scale-[0.98] ${
+                        selected
+                          ? "border-teal-600 bg-teal-50/70 text-teal-950"
+                          : "border-slate-200 bg-white text-slate-700"
                       }`}
                     >
-                      {i === 0 ? "A-" : i === 1 ? "A" : "A+"}
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
+                          selected
+                            ? "bg-teal-600 text-white"
+                            : "bg-slate-100 text-slate-600"
+                        }`}
+                      >
+                        {letter}
+                      </span>
+                      <Teks className="min-w-0 flex-1 leading-snug">{opt.teks}</Teks>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-
-              {/* Konten Pertanyaan & Pilihan */}
-              <div className={`flex-1 select-none p-5 sm:p-8 ${fontSizeClass}`}>
-                <div className="mb-8 font-medium leading-relaxed text-slate-800">
-                  <Teks>{currentQuestion.teks}</Teks>
-                </div>
-
-                {currentQuestion.tipe === "PG" ? (
-                  <div className="space-y-3">
-                    {currentQuestion.opsi.map((opt, i) => {
-                      const isSelected = ans[currentQuestion.id] === opt.key;
-                      const label = String.fromCharCode(65 + i);
-                      return (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          onClick={() => setAnswer(currentQuestion.id, opt.key)}
-                          className={`flex w-full cursor-pointer items-center gap-4 rounded-xl border-2 p-4 text-left transition ${
-                            isSelected
-                              ? "border-teal-600 bg-teal-50/70 text-teal-950"
-                              : "border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50"
-                          }`}
-                        >
-                          <span
-                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold transition ${
-                              isSelected
-                                ? "bg-teal-600 text-white"
-                                : "bg-slate-100 text-slate-600"
-                            }`}
-                          >
-                            {label}
-                          </span>
-                          <Teks className="min-w-0 flex-1 leading-snug">{opt.teks}</Teks>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <textarea
-                    className={`input min-h-40 select-text ${fontSizeClass}`}
-                    placeholder="Tulis jawaban Anda di sini..."
-                    value={ans[currentQuestion.id] || ""}
-                    onChange={(e) => setAnswer(currentQuestion.id, e.target.value)}
-                  />
-                )}
-
-                {msg && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{msg}</p>}
+            ) : (
+              /* Tipe Isian / Essai */
+              <div className="select-text">
+                <textarea
+                  rows={5}
+                  value={ans[soal.id] || ""}
+                  onChange={(e) => setAnswer(soal.id, e.target.value)}
+                  placeholder="Tuliskan jawaban uraian Anda di sini..."
+                  className="w-full resize-y rounded-xl border-2 border-slate-200 p-3.5 text-slate-800 outline-none focus:border-teal-600"
+                />
               </div>
+            )}
 
-              {/* Footer Navigasi Soal */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200 bg-slate-50 px-4 py-4 sm:px-5">
-                <button
-                  type="button"
-                  onClick={() => goTo(currentIndex - 1)}
-                  disabled={currentIndex === 0}
-                  className="cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4"
-                >
-                  ← Sebelumnya
-                </button>
+            {msg && (
+              <p className="mt-4 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{msg}</p>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+            Soal belum tersedia.
+          </div>
+        )}
 
-                <button
-                  type="button"
-                  onClick={() => toggleFlag(currentQuestion.id)}
-                  className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition sm:px-4 ${
-                    flagged[currentQuestion.id]
-                      ? "border-amber-500 bg-amber-400 text-amber-950"
-                      : "border-amber-300 bg-white text-amber-700 hover:bg-amber-50"
-                  }`}
-                >
-                  <span className="h-2.5 w-2.5 rounded-full bg-current" />
-                  {flagged[currentQuestion.id] ? "Ditandai Ragu" : "Ragu-ragu"}
-                </button>
+        <p className="mt-3 text-center text-[11px] text-slate-400">
+          Geser layar kiri / kanan untuk berpindah soal
+        </p>
+      </main>
 
-                {currentIndex < totalQuestions - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => goTo(currentIndex + 1)}
-                    className="cursor-pointer rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 sm:px-5"
-                  >
-                    Selanjutnya →
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={!canSend}
-                    onClick={() => { setMsg(""); setShowConfirmModal(true); }}
-                    className="cursor-pointer rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
-                  >
-                    {canSend ? "Selesai Ujian ✓" : `Tunggu ${formatTime(minReach - now)}`}
-                  </button>
-                )}
-              </div>
-            </>
+      {/* STICKY THUMB-ZONE BOTTOM DOCK */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between gap-2 px-3.5">
+          <button
+            type="button"
+            disabled={currentIdx === 0}
+            onClick={() => goTo(currentIdx - 1)}
+            className="flex h-11 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-700 transition active:scale-[0.97] disabled:opacity-40"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Prev</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowSheet(true)}
+            className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition active:scale-[0.97]"
+          >
+            <svg className="h-4 w-4 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            <span>
+              {terjawabCount}/{totalSoal}
+            </span>
+          </button>
+
+          {!isLastSoal ? (
+            <button
+              type="button"
+              onClick={() => goTo(currentIdx + 1)}
+              className="flex h-11 items-center gap-1 rounded-xl bg-teal-600 px-4 text-sm font-semibold text-white shadow-sm transition active:scale-[0.97]"
+            >
+              <span>Next</span>
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
           ) : (
-            <p className="p-8 text-center text-slate-500">Soal belum tersedia.</p>
+            <button
+              type="button"
+              disabled={!canSend}
+              onClick={() => { setMsg(""); setShowConfirm(true); }}
+              className="flex h-11 items-center gap-1 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition active:scale-[0.97] disabled:opacity-50"
+            >
+              <span>{canSend ? "Selesai" : formatTimer(minReach - now)}</span>
+              {canSend && (
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              )}
+            </button>
           )}
-        </main>
+        </div>
+      </nav>
 
-        {/* SIDEBAR DESKTOP (KANAN) */}
-        <aside className="sticky top-20 hidden w-80 shrink-0 self-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:block">
-          {QuestionNavigator}
-        </aside>
-      </div>
-
-      {/* MOBILE DRAWER NAVIGASI */}
-      {isNavOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end lg:hidden">
+      {/* NATIVE-STYLE BOTTOM SHEET: DAFTAR SOAL */}
+      {showSheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center">
           <div
-            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
-            onClick={() => setIsNavOpen(false)}
+            className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
+            onClick={() => setShowSheet(false)}
           />
-          <div className="relative flex h-full w-80 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 p-4">
-              <span className="font-bold text-slate-800">Daftar Soal</span>
+          <div className="relative flex max-h-[82dvh] w-full max-w-md flex-col rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl">
+            {/* Drag Handle */}
+            <div className="flex justify-center pb-1 pt-3">
+              <div className="h-1.5 w-10 rounded-full bg-slate-300" />
+            </div>
+
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Daftar Nomor Soal</h3>
+                <p className="text-xs text-slate-500">
+                  <span className="font-semibold text-teal-700">{terjawabCount}</span> dari {totalSoal} soal terjawab
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setIsNavOpen(false)}
-                className="cursor-pointer rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                onClick={() => setShowSheet(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm text-slate-500"
               >
                 ✕
               </button>
             </div>
-            <div className="flex-1 overflow-hidden">{QuestionNavigator}</div>
+
+            {/* Filter Chips */}
+            <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-100 bg-slate-50 px-5 py-2.5">
+              {(
+                [
+                  ["ALL", "Semua"],
+                  ["PG", "PG"],
+                  ["ISIAN", "Isian"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setFilterJenis(key)}
+                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                    filterJenis === key
+                      ? "bg-teal-600 text-white"
+                      : "border border-slate-200 bg-white text-slate-600"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Grid Nomor */}
+            <div className="overflow-y-auto p-5">
+              <div className="grid grid-cols-5 gap-2.5">
+                {qs.map((item, idx) => {
+                  if (filterJenis !== "ALL" && item.tipe !== filterJenis) return null;
+                  const active = idx === currentIdx;
+                  const done = (ans[item.id] || "").trim().length > 0;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        goTo(idx);
+                        setShowSheet(false);
+                      }}
+                      className={`flex h-12 items-center justify-center rounded-xl border text-sm font-bold transition active:scale-95 ${
+                        active
+                          ? "border-teal-600 bg-teal-600 text-white ring-2 ring-teal-600 ring-offset-2"
+                          : done
+                          ? "border-emerald-400 bg-emerald-50 text-emerald-700"
+                          : "border-slate-200 bg-white text-slate-700"
+                      }`}
+                    >
+                      {item.no}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Legend */}
+            <div className="flex items-center justify-center gap-5 border-t border-slate-100 bg-slate-50 px-5 py-3 text-xs text-slate-600">
+              <span className="flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-full bg-teal-600" /> Aktif
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-full bg-emerald-400" /> Terjawab
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-full border border-slate-300 bg-white" /> Belum
+              </span>
+            </div>
+
+            {/* Quick Submit in Sheet */}
+            <div className="border-t border-slate-100 px-5 py-3">
+              <button
+                type="button"
+                disabled={!canSend}
+                onClick={() => { setShowSheet(false); setMsg(""); setShowConfirm(true); }}
+                className="h-11 w-full rounded-xl bg-emerald-600 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {canSend ? "Selesai & Kirim Jawaban" : `Kirim aktif dalam ${formatTimer(minReach - now)}`}
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* MODAL KONFIRMASI SELESAI */}
-      {showConfirmModal && (
+      {showConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
-            onClick={() => setShowConfirmModal(false)}
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+            onClick={() => setShowConfirm(false)}
           />
-          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-bold text-slate-900">Akhiri Ujian Sekarang?</h3>
-            <p className="mt-2 text-sm text-slate-600">
-              Pastikan semua jawaban sudah diperiksa. Anda tidak dapat mengubah jawaban setelah ujian dikumpulkan.
+          <div className="relative w-full max-w-xs rounded-3xl bg-white p-6 text-center shadow-xl">
+            <h3 className="text-base font-bold text-slate-900">Selesaikan Ujian?</h3>
+            <p className="mt-1.5 text-xs text-slate-600">
+              Terjawab <strong>{terjawabCount}</strong> dari <strong>{totalSoal}</strong> soal.
             </p>
-
-            {(answeredCount < totalQuestions || flaggedCount > 0) && (
-              <div className="mt-4 space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800">
-                {answeredCount < totalQuestions && (
-                  <p>• Masih ada <strong>{totalQuestions - answeredCount} soal</strong> yang belum dijawab.</p>
-                )}
-                {flaggedCount > 0 && (
-                  <p>• Masih ada <strong>{flaggedCount} soal</strong> yang ditandai ragu-ragu.</p>
-                )}
+            {terjawabCount < totalSoal && (
+              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
+                Masih ada <strong>{totalSoal - terjawabCount} soal</strong> kosong.
               </div>
             )}
-
-            <div className="mt-6 flex items-center justify-end gap-3">
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => setShowConfirmModal(false)}
-                className="cursor-pointer rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                onClick={() => setShowConfirm(false)}
+                className="h-11 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700"
               >
-                Kembali Mengerjakan
+                Batal
               </button>
               <button
                 type="button"
                 onClick={kirim}
-                className="cursor-pointer rounded-xl bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"
+                className="h-11 rounded-xl bg-teal-600 text-sm font-semibold text-white"
               >
-                Ya, Kumpulkan
+                Ya, Selesai
               </button>
             </div>
           </div>
@@ -553,16 +565,16 @@ export default function Ujian() {
       {/* PERINGATAN PELANGGARAN BERTINGKAT */}
       {warn && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className={`w-full max-w-md rounded-2xl p-6 text-center text-white shadow-2xl ${lvl === 1 ? "bg-amber-500" : lvl === 2 ? "bg-red-600" : "animate-pulse bg-red-700"}`}>
+          <div className={`w-full max-w-sm rounded-3xl p-6 text-center text-white shadow-2xl ${lvl === 1 ? "bg-amber-500" : lvl === 2 ? "bg-red-600" : "animate-pulse bg-red-700"}`}>
             <div className="text-4xl">⚠️</div>
-            <h2 className="mt-2 text-xl font-bold">Peringatan ke-{warn.n}</h2>
-            <p className="mt-2 text-sm sm:text-base">
+            <h2 className="mt-2 text-lg font-bold">Peringatan ke-{warn.n}</h2>
+            <p className="mt-2 text-sm">
               Sistem mendeteksi Anda meninggalkan halaman ujian selama {warn.durasi} detik. Aktivitas ini telah dicatat
               {lvl >= 2 ? ` atas nama ${d.nama} (${d.kelas})` : ""}.
             </p>
-            {lvl === 3 && <p className="mt-2 font-bold">Tindakan ini akan dilaporkan kepada guru/pengawas.</p>}
+            {lvl === 3 && <p className="mt-2 text-sm font-bold">Tindakan ini akan dilaporkan kepada guru/pengawas.</p>}
             <button
-              className="mt-4 rounded-xl bg-white px-5 py-2.5 font-semibold text-slate-800 shadow"
+              className="mt-4 h-11 w-full rounded-xl bg-white font-semibold text-slate-800 shadow"
               onClick={() => setWarn(null)}
             >
               Saya Mengerti
