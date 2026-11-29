@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Kop from "@/components/Kop";
 import { Teks } from "@/components/Teks";
 
 type Q = { id: string; no: number; tipe: string; teks: string; opsi: { key: string; teks: string }[] };
@@ -25,8 +24,8 @@ export default function Ujian() {
   const [d, setD] = useState<Data | null>(null);
   const [ans, setAns] = useState<Record<string, string>>({});
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [fontScale, setFontScale] = useState(100);
-  const [showSheet, setShowSheet] = useState(false);
+  const [fontSize, setFontSize] = useState(16);
+  const [showModal, setShowModal] = useState(false);
   const [filterJenis, setFilterJenis] = useState<"ALL" | "PG" | "ISIAN">("ALL");
   const [showConfirm, setShowConfirm] = useState(false);
   const [now, setNow] = useState(0);
@@ -39,6 +38,19 @@ export default function Ujian() {
   const ansRef = useRef(ans);
   const sent = useRef(false);
   ansRef.current = ans;
+
+  useEffect(() => {
+    const savedFont = Number(localStorage.getItem("cbt_font_size") || "16");
+    if (savedFont >= 13 && savedFont <= 22) setFontSize(savedFont);
+  }, []);
+
+  const changeFont = (delta: number) => {
+    setFontSize((prev) => {
+      const next = Math.max(13, Math.min(22, prev + delta));
+      try { localStorage.setItem("cbt_font_size", String(next)); } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     fetch("/api/ujian").then(async (r) => {
@@ -92,6 +104,7 @@ export default function Ujian() {
     if (d?.mulai) localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
   }, [ans, d?.mulai]);
 
+  // Deteksi keluar halaman / pindah aplikasi
   useEffect(() => {
     if (!d?.mulai) return;
     let leftAt: number | null = null;
@@ -143,7 +156,9 @@ export default function Ujian() {
     () => qs.filter((q) => (ans[q.id] || "").trim().length > 0).length,
     [ans, qs]
   );
-  const progressPercent = totalSoal ? Math.round((terjawabCount / totalSoal) * 100) : 0;
+  const pgCount = useMemo(() => qs.filter((q) => q.tipe === "PG").length, [qs]);
+  const isianCount = totalSoal - pgCount;
+  const progressPercent = totalSoal ? Math.min(100, Math.round((terjawabCount / totalSoal) * 100)) : 0;
 
   const goTo = useCallback((i: number) => {
     setCurrentIdx(Math.max(0, Math.min(totalSoal - 1, i)));
@@ -160,23 +175,19 @@ export default function Ujian() {
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
   };
-
   const handleTouchEnd = (e: React.TouchEvent) => {
     if (touchStartX.current === null) return;
     const diff = touchStartX.current - e.changedTouches[0].clientX;
-    if (diff > 65 && currentIdx < totalSoal - 1) {
-      goTo(currentIdx + 1);
-    } else if (diff < -65 && currentIdx > 0) {
-      goTo(currentIdx - 1);
-    }
+    if (diff > 70 && currentIdx < totalSoal - 1) goTo(currentIdx + 1);
+    else if (diff < -70 && currentIdx > 0) goTo(currentIdx - 1);
     touchStartX.current = null;
   };
 
   if (!d) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-slate-500">
-        <div className="h-9 w-9 animate-spin rounded-full border-4 border-teal-600 border-t-transparent" />
-        <p className="text-sm font-semibold">Memuat soal ujian...</p>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#f8fafc] p-6 text-[#64748b]">
+        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#0d9488] border-t-transparent" />
+        <p className="text-sm font-semibold">Memuat soal...</p>
       </div>
     );
   }
@@ -184,7 +195,6 @@ export default function Ujian() {
 
   const isLastSoal = currentIdx === totalSoal - 1;
   const canSend = now >= minReach;
-  const isTimeCritical = inTol || endMain - now <= 300000;
   const lvl = warn ? (warn.n >= 3 ? 3 : warn.n) : 0;
 
   async function kirim() {
@@ -194,366 +204,417 @@ export default function Ujian() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col select-none bg-slate-100">
-      <Kop judul={false} />
-
-      {/* STICKY MOBILE TOP BAR */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white shadow-sm">
-        {/* Progress Track */}
-        <div className="h-1 w-full bg-slate-100">
-          <div
-            className="h-full bg-teal-600 transition-all duration-300"
-            style={{ width: `${progressPercent}%` }}
-          />
+    <div className="min-h-screen bg-[#f8fafc] text-[#0f172a] select-none">
+      {/* Minimalist Mobile App Topbar (60px, True Center — .cbt-topbar) */}
+      <nav className="sticky top-0 z-30 flex h-[60px] items-center justify-center border-b border-[#e2e8f0] bg-white/95 px-4 shadow-[0_1px_8px_rgba(15,23,42,0.04)] backdrop-blur-md">
+        <div className="w-full max-w-[820px] text-center leading-tight">
+          <div className="truncate text-[15px] font-bold tracking-[-0.01em] text-[#0f172a]">
+            CBT SMKS NU 2
+          </div>
+          <div className="truncate text-[11.5px] font-medium text-[#64748b]">
+            2026/2027 &bull; ASAS Ganjil
+          </div>
         </div>
+      </nav>
 
-        {/* Baris 1: Siswa & Timer */}
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-3.5 py-2.5">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
+      {/* Content Wrapper (.cbt-exam-wrapper) */}
+      <section
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="mx-auto w-full max-w-[820px] px-3 pb-24 pt-3 sm:px-4"
+      >
+        {/* Student Info Card (.cbt-exam-student-card) */}
+        <div className="mb-3.5 flex items-center justify-between gap-3 rounded-[14px] border border-[#e2e8f0] bg-white px-4 py-3 shadow-[0_2px_12px_rgba(15,23,42,0.05),0_1px_3px_rgba(15,23,42,0.04)]">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] border border-[#ccfbf1] bg-[#f0fdfa] text-[#0f766e]">
               <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l6.16-3.422A12.083 12.083 0 0112 21.5a12.083 12.083 0 01-6.16-10.922L12 14z" />
               </svg>
             </div>
             <div className="min-w-0">
-              <div className="truncate text-sm font-bold leading-tight text-slate-900">
-                {d.nama}
+              <div className="truncate text-[14.5px] font-bold leading-snug text-[#0f172a]">
+                {d.nama.toUpperCase()}
               </div>
-              <div className="truncate text-[11px] text-slate-500">
-                {d.kelas} &bull; {d.judul}
-                {saving === "ok" && <span className="ml-1.5 text-emerald-600">✓</span>}
-                {saving === "err" && <span className="ml-1.5 text-rose-600">!</span>}
+              <div className="mt-0.5 flex items-center gap-1.5 truncate text-[12px] font-medium text-[#64748b]">
+                <span>{d.kelas}</span>
+                <span className="text-[#cbd5e1]">&bull;</span>
+                <span className="truncate">{d.judul}</span>
+                {saving === "ok" && <span className="text-[#059669]">✓</span>}
+                {saving === "err" && <span className="text-[#e11d48]">!</span>}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Exam Card (.cbt-exam-main-card) */}
+        <div className="overflow-hidden rounded-[16px] border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.05),0_1px_3px_rgba(15,23,42,0.04)]">
+          {/* Progress Track (.cbt-progress-track) */}
+          <div className="h-[4px] w-full overflow-hidden bg-[#e2e8f0]">
+            <div
+              className="h-full transition-all duration-300"
+              style={{
+                width: `${progressPercent}%`,
+                background: "linear-gradient(90deg, #0d9488, #14b8a6)",
+              }}
+            />
+          </div>
+
+          {/* 3-Column Exam Header (.cbt-exam-header) */}
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 border-b border-[#f1f5f9] bg-white px-3 py-2.5 sm:gap-2 sm:px-5 sm:py-3.5">
+            {/* Left: Soal [N] / total + desktop chip */}
+            <div className="flex min-w-0 items-center justify-start">
+              <div className="inline-flex h-[34px] items-center gap-1 whitespace-nowrap text-[12.8px] font-semibold text-[#64748b] sm:h-[38px] sm:gap-1.5 sm:text-[14px]">
+                <span>Soal</span>
+                <span className="inline-flex h-[32px] min-w-[30px] items-center justify-center rounded-[8px] bg-[#0d9488] px-1.5 text-[13.5px] font-bold text-white sm:h-[36px] sm:min-w-[36px] sm:rounded-[10px] sm:px-2.5 sm:text-[14.5px]">
+                  {soal ? soal.no : "-"}
+                </span>
+                <span className="font-medium text-[#64748b]">/ {totalSoal}</span>
+              </div>
+              <span className="ml-2 hidden items-center gap-1 rounded-full bg-[#d2f9f0] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#0f766e] md:inline-flex">
+                ✓ {terjawabCount} terjawab
+              </span>
+            </div>
+
+            {/* Center: Segmented A- | A+ (.cbt-font-controls) */}
+            <div className="flex items-center justify-center">
+              <div
+                role="group"
+                aria-label="Ukuran huruf"
+                className="inline-flex h-[34px] items-center gap-[2px] rounded-[10px] border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] sm:h-[38px] sm:rounded-[12px]"
+              >
+                <button
+                  type="button"
+                  onClick={() => changeFont(-1)}
+                  title="Perkecil teks"
+                  className="inline-flex h-[26px] min-w-[36px] items-center justify-center rounded-[7px] px-1.5 text-[13px] font-bold text-[#1e293b] transition active:scale-95 hover:bg-white hover:text-[#0f766e] hover:shadow-sm sm:h-[30px] sm:min-w-[44px] sm:rounded-[9px] sm:text-[14px]"
+                >
+                  A-
+                </button>
+                <span className="h-[16px] w-px bg-[#cbd5e1] sm:h-[18px]" aria-hidden="true" />
+                <button
+                  type="button"
+                  onClick={() => changeFont(1)}
+                  title="Perbesar teks"
+                  className="inline-flex h-[26px] min-w-[36px] items-center justify-center rounded-[7px] px-1.5 text-[13px] font-bold text-[#1e293b] transition active:scale-95 hover:bg-white hover:text-[#0f766e] hover:shadow-sm sm:h-[30px] sm:min-w-[44px] sm:rounded-[9px] sm:text-[14px]"
+                >
+                  A+
+                </button>
+              </div>
+            </div>
+
+            {/* Right: Fixed-width Soft-Rose Timer Pill (.cbt-timer-pill) */}
+            <div className="flex items-center justify-end">
+              <div
+                title={inTol ? "Waktu tambahan" : "Sisa waktu ujian"}
+                className={`inline-flex h-[34px] min-w-[100px] items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-[#fecdd3] bg-[#fff1f2] px-2 text-[12.8px] font-bold text-[#e11d48] sm:h-[38px] sm:min-w-[118px] sm:gap-1.5 sm:rounded-[12px] sm:px-3 sm:text-[14px] ${
+                  inTol ? "animate-pulse" : ""
+                }`}
+              >
+                <svg className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span className="inline-block w-[8ch] text-center font-mono tabular-nums tracking-[0.02em]">
+                  {formatTimer(inTol ? endAll - now : endMain - now)}
+                </span>
               </div>
             </div>
           </div>
 
-          <div
-            className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1.5 font-mono text-xs font-bold ${
-              isTimeCritical
-                ? "animate-pulse border-rose-200 bg-rose-50 text-rose-600"
-                : "border-slate-200 bg-slate-100 text-slate-800"
-            }`}
-            title={inTol ? "Waktu tambahan" : "Sisa waktu"}
-          >
-            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            {formatTimer(inTol ? endAll - now : endMain - now)}
-          </div>
-        </div>
+          {/* Exam Body (.cbt-exam-body) */}
+          {soal ? (
+            <div className="p-5 pb-6 md:px-8 md:pb-8 md:pt-7" style={{ fontSize: `${fontSize}px` }}>
+              {/* Question Text (.cbt-question-text) */}
+              <div className="mb-6 border-b border-[#f1f5f9] pb-5 leading-[1.7] text-[#0f172a]">
+                <Teks>{soal.teks}</Teks>
+              </div>
 
-        {/* Baris 2: Nomor Soal, Chip Jenis, Font Control */}
-        <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-2 px-3.5 pb-2.5">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
-              Soal
-              <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-md bg-teal-600 px-1.5 font-bold text-white">
-                {soal ? soal.no : "-"}
-              </span>
-              <span className="text-slate-400">/ {totalSoal}</span>
-            </span>
-            {soal && (
-              <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-700">
-                {soal.tipe === "PG" ? "PG" : "Isian"}
-              </span>
-            )}
-          </div>
-
-          <div className="inline-flex items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
-            <button
-              type="button"
-              onClick={() => setFontScale((s) => Math.max(85, s - 10))}
-              className="px-2.5 py-1 text-xs font-bold text-slate-600 active:bg-slate-200"
-              title="Perkecil teks"
-            >
-              A-
-            </button>
-            <span className="h-3.5 w-px bg-slate-200" />
-            <button
-              type="button"
-              onClick={() => setFontScale((s) => Math.min(135, s + 10))}
-              className="px-2.5 py-1 text-xs font-bold text-slate-600 active:bg-slate-200"
-              title="Perbesar teks"
-            >
-              A+
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* MAIN CONTENT (SWIPEABLE) */}
-      <main
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        className="mx-auto w-full max-w-2xl flex-1 px-3.5 pb-28 pt-4"
-      >
-        {soal ? (
-          <div
-            className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-6"
-            style={{ fontSize: `${fontScale}%` }}
-          >
-            {/* Teks Soal */}
-            <div className="mb-5 font-medium leading-relaxed text-slate-800">
-              <Teks>{soal.teks}</Teks>
-            </div>
-
-            {/* Tipe PG */}
-            {soal.tipe === "PG" ? (
-              <div className="space-y-2.5">
-                {soal.opsi.map((opt, i) => {
-                  const selected = ans[soal.id] === opt.key;
-                  const letter = String.fromCharCode(65 + i);
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      onClick={() => setAnswer(soal.id, opt.key)}
-                      className={`flex min-h-[52px] w-full items-center gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition active:scale-[0.98] ${
-                        selected
-                          ? "border-teal-600 bg-teal-50/70 text-teal-950"
-                          : "border-slate-200 bg-white text-slate-700"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
+              {/* Answers List (.cbt-answers-list) */}
+              {soal.tipe === "PG" ? (
+                <div className="space-y-[11px]">
+                  {soal.opsi.map((opt, i) => {
+                    const selected = ans[soal.id] === opt.key;
+                    const letter = String.fromCharCode(65 + i);
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => setAnswer(soal.id, opt.key)}
+                        className={`flex min-h-[54px] w-full items-center gap-3.5 rounded-[12px] border-[1.5px] px-3.5 py-3 text-left leading-[1.5] transition ${
                           selected
-                            ? "bg-teal-600 text-white"
-                            : "bg-slate-100 text-slate-600"
+                            ? "border-[#0d9488] bg-[#f0fdfa] text-[#0f172a] shadow-[0_2px_10px_rgba(13,148,136,0.1)]"
+                            : "border-[#e2e8f0] bg-white text-[#1e293b] hover:border-[#99f6e4] hover:bg-[#f8fafc]"
                         }`}
                       >
-                        {letter}
-                      </span>
-                      <Teks className="min-w-0 flex-1 leading-snug">{opt.teks}</Teks>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              /* Tipe Isian / Essai */
-              <div className="select-text">
-                <textarea
-                  rows={5}
-                  value={ans[soal.id] || ""}
-                  onChange={(e) => setAnswer(soal.id, e.target.value)}
-                  placeholder="Tuliskan jawaban uraian Anda di sini..."
-                  className="w-full resize-y rounded-xl border-2 border-slate-200 p-3.5 text-slate-800 outline-none focus:border-teal-600"
-                />
-              </div>
-            )}
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] text-[13.5px] font-bold transition ${
+                            selected
+                              ? "border-[#0d9488] bg-[#0d9488] text-white"
+                              : "border-[#cbd5e1] bg-[#f1f5f9] text-[#475569]"
+                          }`}
+                        >
+                          {letter}
+                        </span>
+                        <Teks className="min-w-0 flex-1">{opt.teks}</Teks>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="select-text">
+                  <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-[#64748b]">
+                    Jawaban Uraian / Isian:
+                  </label>
+                  <textarea
+                    rows={5}
+                    value={ans[soal.id] || ""}
+                    onChange={(e) => setAnswer(soal.id, e.target.value)}
+                    placeholder="Tulis jawaban Anda di sini..."
+                    className="w-full resize-y rounded-[12px] border-[1.5px] border-[#cbd5e1] bg-white p-3.5 leading-relaxed text-[#0f172a] outline-none transition focus:border-[#0d9488] focus:ring-4 focus:ring-[#0d9488]/15"
+                    style={{ fontSize: `${fontSize}px` }}
+                  />
+                </div>
+              )}
 
-            {msg && (
-              <p className="mt-4 rounded-xl bg-rose-50 p-3 text-xs text-rose-700">{msg}</p>
-            )}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-            Soal belum tersedia.
-          </div>
-        )}
+              {msg && (
+                <div className="mt-4 rounded-[12px] border border-[#fecdd3] bg-[#fff1f2] p-3 text-sm text-[#e11d48]">
+                  {msg}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="p-8 text-center text-sm text-[#64748b]">Soal belum tersedia.</div>
+          )}
+        </div>
+      </section>
 
-        <p className="mt-3 text-center text-[11px] text-slate-400">
-          Geser layar kiri / kanan untuk berpindah soal
-        </p>
-      </main>
-
-      {/* STICKY THUMB-ZONE BOTTOM DOCK */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-2xl items-center justify-between gap-2 px-3.5">
+      {/* Sticky Thumb-Zone Bottom Navigation Dock (.cbt-sticky-dock) */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e2e8f0] bg-white/95 px-3.5 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(15,23,42,0.06)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-[820px] items-center justify-between gap-2">
+          {/* Sebelumnya (.cbt-dock-prev) */}
           <button
             type="button"
             disabled={currentIdx === 0}
             onClick={() => goTo(currentIdx - 1)}
-            className="flex h-11 items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold text-slate-700 transition active:scale-[0.97] disabled:opacity-40"
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#e2e8f0] bg-[#f1f5f9] px-4 text-[13.5px] font-semibold text-[#334155] transition active:scale-95 hover:bg-[#e2e8f0] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
-            <span>Prev</span>
+            <span>Sebelumnya</span>
           </button>
 
+          {/* Daftar Soal (.cbt-dock-grid) */}
           <button
             type="button"
-            onClick={() => setShowSheet(true)}
-            className="flex h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition active:scale-[0.97]"
+            onClick={() => setShowModal(true)}
+            title="Daftar Nomor Soal"
+            className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#e2e8f0] bg-white px-4 text-[13.5px] font-semibold text-[#0f172a] transition active:scale-95 hover:border-[#0d9488] hover:bg-[#f0fdfa] hover:text-[#0f766e]"
           >
-            <svg className="h-4 w-4 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M1 2.5A1.5 1.5 0 012.5 1h3A1.5 1.5 0 017 2.5v3A1.5 1.5 0 015.5 7h-3A1.5 1.5 0 011 5.5v-3zm8 0A1.5 1.5 0 0110.5 1h3A1.5 1.5 0 0115 2.5v3A1.5 1.5 0 0113.5 7h-3A1.5 1.5 0 019 5.5v-3zm-8 8A1.5 1.5 0 012.5 9h3A1.5 1.5 0 017 10.5v3A1.5 1.5 0 015.5 15h-3A1.5 1.5 0 011 13.5v-3zm8 0A1.5 1.5 0 0110.5 9h3a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5h-3A1.5 1.5 0 019 13.5v-3z" />
             </svg>
-            <span>
-              {terjawabCount}/{totalSoal}
-            </span>
+            <span className="hidden sm:inline">Daftar Soal</span>
           </button>
 
+          {/* Berikutnya / Selesai (.cbt-dock-next) */}
           {!isLastSoal ? (
             <button
               type="button"
               onClick={() => goTo(currentIdx + 1)}
-              className="flex h-11 items-center gap-1 rounded-xl bg-teal-600 px-4 text-sm font-semibold text-white shadow-sm transition active:scale-[0.97]"
+              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition active:scale-95"
+              style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
             >
-              <span>Next</span>
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <span>Berikutnya</span>
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          ) : canSend ? (
+            <button
+              type="button"
+              onClick={() => { setMsg(""); setShowConfirm(true); }}
+              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(5,150,105,0.3)] transition active:scale-95"
+              style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
+            >
+              <span>Selesai</span>
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </button>
           ) : (
             <button
               type="button"
-              disabled={!canSend}
-              onClick={() => { setMsg(""); setShowConfirm(true); }}
-              className="flex h-11 items-center gap-1 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white shadow-sm transition active:scale-[0.97] disabled:opacity-50"
+              disabled
+              title="Waktu minimal pengerjaan belum tercapai"
+              className="inline-flex min-h-[42px] shrink-0 cursor-not-allowed items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#e11d48]/80 px-4 font-mono text-[13px] font-bold text-white"
             >
-              <span>{canSend ? "Selesai" : formatTimer(minReach - now)}</span>
-              {canSend && (
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                </svg>
-              )}
+              {formatTimer(minReach - now)}
             </button>
           )}
         </div>
-      </nav>
+      </div>
 
-      {/* NATIVE-STYLE BOTTOM SHEET: DAFTAR SOAL */}
-      {showSheet && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center">
+      {/* Modal Daftar Nomor Soal (.cbt-sheet-modal) */}
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
-            onClick={() => setShowSheet(false)}
+            className="fixed inset-0 bg-[#0f172a]/45 backdrop-blur-[1px]"
+            onClick={() => setShowModal(false)}
           />
-          <div className="relative flex max-h-[82vh] w-full max-w-md flex-col rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl">
-            {/* Drag Handle */}
-            <div className="flex justify-center pb-1 pt-3">
-              <div className="h-1.5 w-10 rounded-full bg-slate-300" />
-            </div>
-
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
+          <div className="relative flex max-h-[85vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[12px] border border-[#e2e8f0] bg-white shadow-[0_20px_50px_rgba(15,23,42,0.2)]">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-[#cbd5e1] px-5 py-3.5">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Daftar Nomor Soal</h3>
-                <p className="text-xs text-slate-500">
-                  <span className="font-semibold text-teal-700">{terjawabCount}</span> dari {totalSoal} soal terjawab
-                </p>
+                <h5 className="text-[16px] font-bold text-[#0f172a]">Daftar Nomor Soal</h5>
+                <div className="mt-0.5 text-[12.5px] font-medium text-[#64748b]">
+                  {terjawabCount} dari {totalSoal} soal terjawab
+                </div>
               </div>
               <button
                 type="button"
-                onClick={() => setShowSheet(false)}
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-sm text-slate-500"
+                onClick={() => setShowModal(false)}
+                aria-label="Tutup"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#e2e8f0] bg-[#f8fafc] text-[#475569] transition hover:bg-[#e2e8f0] hover:text-[#0f172a]"
               >
                 ✕
               </button>
             </div>
 
-            {/* Filter Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-100 bg-slate-50 px-5 py-2.5">
+            {/* Filter Chips (.cbt-modal-filters) */}
+            <div className="flex items-center justify-center gap-2 border-b border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5">
               {(
                 [
-                  ["ALL", "Semua"],
-                  ["PG", "PG"],
-                  ["ISIAN", "Isian"],
+                  ["ALL", "Semua", totalSoal],
+                  ["PG", "PG", pgCount],
+                  ["ISIAN", "Isian", isianCount],
                 ] as const
-              ).map(([key, label]) => (
+              ).map(([key, label, count]) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setFilterJenis(key)}
-                  className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition ${
                     filterJenis === key
-                      ? "bg-teal-600 text-white"
-                      : "border border-slate-200 bg-white text-slate-600"
+                      ? "bg-[#0d9488] text-white shadow-sm"
+                      : "border border-[#e2e8f0] bg-white text-[#475569] hover:bg-[#f1f5f9]"
                   }`}
                 >
-                  {label}
+                  <span>{label}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 text-[10.5px] font-bold ${
+                      filterJenis === key ? "bg-white/20 text-white" : "bg-[#f1f5f9] text-[#64748b]"
+                    }`}
+                  >
+                    {count}
+                  </span>
                 </button>
               ))}
             </div>
 
-            {/* Grid Nomor */}
+            {/* Number Grid */}
             <div className="overflow-y-auto p-5">
               <div className="grid grid-cols-5 gap-2.5">
                 {qs.map((item, idx) => {
                   if (filterJenis !== "ALL" && item.tipe !== filterJenis) return null;
                   const active = idx === currentIdx;
-                  const done = (ans[item.id] || "").trim().length > 0;
+                  const val = (ans[item.id] || "").trim();
+                  const done = val.length > 0;
                   return (
                     <button
                       key={item.id}
                       type="button"
                       onClick={() => {
                         goTo(idx);
-                        setShowSheet(false);
+                        setShowModal(false);
                       }}
-                      className={`flex h-12 items-center justify-center rounded-xl border text-sm font-bold transition active:scale-95 ${
+                      className={`relative flex h-[48px] items-center justify-center rounded-[10px] border text-[14px] font-bold transition active:scale-95 ${
                         active
-                          ? "border-teal-600 bg-teal-600 text-white ring-2 ring-teal-600 ring-offset-2"
+                          ? "border-[#0d9488] bg-[#0d9488] text-white ring-2 ring-[#0d9488]/30 ring-offset-1"
                           : done
-                          ? "border-emerald-400 bg-emerald-50 text-emerald-700"
-                          : "border-slate-200 bg-white text-slate-700"
+                          ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
+                          : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f8fafc]"
                       }`}
                     >
-                      {item.no}
+                      <span>{item.no}</span>
+                      {done && (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
+                          ✓
+                        </span>
+                      )}
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Legend */}
-            <div className="flex items-center justify-center gap-5 border-t border-slate-100 bg-slate-50 px-5 py-3 text-xs text-slate-600">
-              <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-full bg-teal-600" /> Aktif
+            {/* Legend (.cbt-modal-legend) */}
+            <div className="flex items-center justify-center gap-5 border-t border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-xs font-medium text-[#475569]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[4px] bg-[#0d9488]" /> Aktif
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-full bg-emerald-400" /> Terjawab
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[4px] border border-[#10b981] bg-[#ecfdf5]" /> Terjawab
               </span>
-              <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-full border border-slate-300 bg-white" /> Belum
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[4px] border border-[#cbd5e1] bg-white" /> Belum
               </span>
             </div>
 
-            {/* Quick Submit in Sheet */}
-            <div className="border-t border-slate-100 px-5 py-3">
+            {/* Footer */}
+            <div className="flex gap-2 border-t border-[#e2e8f0] p-3">
               <button
                 type="button"
-                disabled={!canSend}
-                onClick={() => { setShowSheet(false); setMsg(""); setShowConfirm(true); }}
-                className="h-11 w-full rounded-xl bg-emerald-600 text-sm font-semibold text-white disabled:opacity-50"
+                onClick={() => setShowModal(false)}
+                className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-full border border-[#e2e8f0] bg-[#f1f5f9] text-[13.5px] font-semibold text-[#334155] hover:bg-[#e2e8f0]"
               >
-                {canSend ? "Selesai & Kirim Jawaban" : `Kirim aktif dalam ${formatTimer(minReach - now)}`}
+                Tutup
               </button>
+              {canSend && (
+                <button
+                  type="button"
+                  onClick={() => { setShowModal(false); setMsg(""); setShowConfirm(true); }}
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-full text-[13.5px] font-semibold text-white"
+                  style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
+                >
+                  Selesai ✓
+                </button>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* MODAL KONFIRMASI SELESAI */}
+      {/* Konfirmasi Selesai */}
       {showConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#0f172a]/50 backdrop-blur-[1px]"
             onClick={() => setShowConfirm(false)}
           />
-          <div className="relative w-full max-w-xs rounded-3xl bg-white p-6 text-center shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">Selesaikan Ujian?</h3>
-            <p className="mt-1.5 text-xs text-slate-600">
+          <div className="relative w-full max-w-xs rounded-[16px] bg-white p-6 text-center shadow-2xl">
+            <h3 className="text-base font-bold text-[#0f172a]">Selesaikan Ujian?</h3>
+            <p className="mt-1.5 text-xs text-[#64748b]">
               Terjawab <strong>{terjawabCount}</strong> dari <strong>{totalSoal}</strong> soal.
             </p>
             {terjawabCount < totalSoal && (
-              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
-                Masih ada <strong>{totalSoal - terjawabCount} soal</strong> kosong.
+              <div className="mt-3 rounded-[10px] border border-[#fde68a] bg-[#fffbeb] p-2.5 text-xs text-[#92400e]">
+                Masih ada <strong>{totalSoal - terjawabCount} soal</strong> belum dijawab.
               </div>
             )}
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setShowConfirm(false)}
-                className="h-11 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700"
+                className="min-h-[42px] rounded-full border border-[#e2e8f0] bg-[#f1f5f9] text-sm font-semibold text-[#334155]"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={kirim}
-                className="h-11 rounded-xl bg-teal-600 text-sm font-semibold text-white"
+                className="min-h-[42px] rounded-full text-sm font-semibold text-white"
+                style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
               >
                 Ya, Selesai
               </button>
@@ -562,10 +623,10 @@ export default function Ujian() {
         </div>
       )}
 
-      {/* PERINGATAN PELANGGARAN BERTINGKAT */}
+      {/* Peringatan Pelanggaran Bertingkat */}
       {warn && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className={`w-full max-w-sm rounded-3xl p-6 text-center text-white shadow-2xl ${lvl === 1 ? "bg-amber-500" : lvl === 2 ? "bg-red-600" : "animate-pulse bg-red-700"}`}>
+          <div className={`w-full max-w-sm rounded-[16px] p-6 text-center text-white shadow-2xl ${lvl === 1 ? "bg-[#d97706]" : lvl === 2 ? "bg-[#e11d48]" : "animate-pulse bg-red-700"}`}>
             <div className="text-4xl">⚠️</div>
             <h2 className="mt-2 text-lg font-bold">Peringatan ke-{warn.n}</h2>
             <p className="mt-2 text-sm">
@@ -574,7 +635,7 @@ export default function Ujian() {
             </p>
             {lvl === 3 && <p className="mt-2 text-sm font-bold">Tindakan ini akan dilaporkan kepada guru/pengawas.</p>}
             <button
-              className="mt-4 h-11 w-full rounded-xl bg-white font-semibold text-slate-800 shadow"
+              className="mt-4 min-h-[42px] w-full rounded-full bg-white font-semibold text-[#0f172a] shadow"
               onClick={() => setWarn(null)}
             >
               Saya Mengerti
