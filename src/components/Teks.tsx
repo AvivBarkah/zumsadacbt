@@ -10,7 +10,20 @@ function arabRatio(line: string) {
   return (line.match(ARAB)?.length || 0) / letters.length;
 }
 
-/** Render teks soal: baris Arab → blok RTL (font mushaf); campuran → inline. */
+function renderUnderline(text: string) {
+  const segs = text.split(/(__[^_]+__)/g);
+  return segs.map((s, k) =>
+    s.startsWith("__") && s.endsWith("__") && s.length > 4 ? (
+      <u key={k} className="decoration-2 underline-offset-8">
+        {s.slice(2, -2)}
+      </u>
+    ) : (
+      <React.Fragment key={k}>{s}</React.Fragment>
+    )
+  );
+}
+
+/** Render teks soal: baris Arab → blok RTL (font mushaf); campuran → inline. Mendukung __garis bawah__. */
 export function Teks({ children, className = "" }: { children: string; className?: string }) {
   const lines = (children || "").split("\n");
   return (
@@ -20,7 +33,7 @@ export function Teks({ children, className = "" }: { children: string; className
         if (arabRatio(line) > 0.7)
           return (
             <div key={i} dir="rtl" lang="ar" className="arab-block">
-              {line}
+              {renderUnderline(line)}
             </div>
           );
         const parts = line.split(ARAB_RUN);
@@ -29,10 +42,10 @@ export function Teks({ children, className = "" }: { children: string; className
             {parts.map((p, j) =>
               j % 2 === 1 ? (
                 <span key={j} dir="rtl" lang="ar" className="arab-inline">
-                  {p}
+                  {renderUnderline(p)}
                 </span>
               ) : (
-                <React.Fragment key={j}>{p}</React.Fragment>
+                <React.Fragment key={j}>{renderUnderline(p)}</React.Fragment>
               )
             )}
           </p>
