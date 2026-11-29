@@ -20,31 +20,39 @@ export async function POST(req: Request) {
     return Response.json({ error: "Username dan password wajib diisi" }, { status: 400 });
   }
 
-  // Pastikan akun default ada jika tabel masih kosong
-  if ((await prisma.adminUser.count()) === 0) {
-    await prisma.adminUser.create({
-      data: { username: "zumsada", passwordHash: hashPassword("skanada2026") },
-    });
-  }
-
-  const admin = await prisma.adminUser.findUnique({ where: { username } });
-  if (!admin || !verifyPassword(password, admin.passwordHash)) {
-    if (++fails >= 5) {
-      lockUntil = Date.now() + 60000;
-      fails = 0;
+  try {
+    // Pastikan akun default ada jika tabel masih kosong
+    if ((await prisma.adminUser.count()) === 0) {
+      await prisma.adminUser.create({
+        data: { username: "zumsada", passwordHash: hashPassword("skanada2026") },
+      });
     }
-    return Response.json({ error: "Username atau password salah" }, { status: 401 });
-  }
 
-  fails = 0;
-  (await cookies()).set(ADMIN_COOKIE, makeAdminToken(admin.id), {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    secure: !!process.env.VERCEL,
-    maxAge: 60 * 60 * 12,
-  });
-  return Response.json({ ok: true });
+    const admin = await prisma.adminUser.findUnique({ where: { username } });
+    if (!admin || !verifyPassword(password, admin.passwordHash)) {
+      if (++fails >= 5) {
+        lockUntil = Date.now() + 60000;
+        fails = 0;
+      }
+      return Response.json({ error: "Username atau password salah" }, { status: 401 });
+    }
+
+    fails = 0;
+    (await cookies()).set(ADMIN_COOKIE, makeAdminToken(admin.id), {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      secure: !!process.env.VERCEL,
+      maxAge: 60 * 60 * 12,
+    });
+    return Response.json({ ok: true });
+  } catch (e) {
+    console.error("Login error:", e);
+    return Response.json(
+      { error: "Gagal terhubung ke database. Coba restart npm run dev." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function DELETE() {
