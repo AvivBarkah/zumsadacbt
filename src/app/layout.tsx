@@ -1,5 +1,5 @@
 import "./globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Amiri, Amiri_Quran } from "next/font/google";
 
 const amiri = Amiri({
@@ -19,6 +19,13 @@ export const metadata: Metadata = {
   title: "CBT ASAS Ganjil – SMKS NU 2 Kedungpring",
   description: "Asesmen Sumatif Akhir Semester Ganjil 2026/2027",
   robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

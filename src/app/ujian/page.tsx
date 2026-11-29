@@ -174,7 +174,7 @@ export default function Ujian() {
 
   if (!d) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-slate-500">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-100 p-6 text-slate-500">
         <div className="h-9 w-9 animate-spin rounded-full border-4 border-teal-600 border-t-transparent" />
         <p className="text-sm font-semibold">Memuat soal ujian...</p>
       </div>
@@ -194,7 +194,7 @@ export default function Ujian() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col select-none bg-slate-100">
+    <div className="flex min-h-screen flex-col select-none bg-slate-100">
       <Kop judul={false} />
 
       {/* STICKY MOBILE TOP BAR */}
@@ -421,7 +421,7 @@ export default function Ujian() {
             className="fixed inset-0 bg-slate-900/45 backdrop-blur-[1px]"
             onClick={() => setShowSheet(false)}
           />
-          <div className="relative flex max-h-[82dvh] w-full max-w-md flex-col rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl">
+          <div className="relative flex max-h-[82vh] w-full max-w-md flex-col rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl">
             {/* Drag Handle */}
             <div className="flex justify-center pb-1 pt-3">
               <div className="h-1.5 w-10 rounded-full bg-slate-300" />
