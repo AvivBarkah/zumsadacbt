@@ -143,44 +143,86 @@ export default function Ujian() {
     <main className="pb-24">
       <Kop judul={false} />
       <div className="sticky top-0 z-20 border-b bg-white/95 shadow-sm backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-3 py-2 sm:px-4">
           <div className="min-w-0 text-sm">
-            <div className="truncate font-semibold">{d.nama}</div>
+            <div className="truncate font-bold text-slate-900">{d.nama}</div>
             <div className="truncate text-xs text-slate-500">{d.kelas} · {d.judul}</div>
           </div>
-          <div className="text-right">
-            <div className={`font-mono text-2xl font-bold ${inTol ? "text-red-600" : endMain - now < 300000 ? "text-amber-600" : "text-nu"}`}>
+          <div className="shrink-0 text-right">
+            <div className={`font-mono text-xl font-bold leading-none sm:text-2xl ${inTol ? "text-red-600" : endMain - now < 300000 ? "text-amber-600" : "text-nu"}`}>
               {mmss(inTol ? endAll - now : endMain - now)}
             </div>
-            <div className="text-[11px] text-slate-500">
-              {inTol ? "waktu tambahan" : `terjawab ${answered}/${qs.length}`}
-              {saving === "ok" && " · tersimpan"}{saving === "err" && " · gagal simpan!"}
+            <div className="mt-0.5 text-[11px] text-slate-500">
+              {inTol ? "waktu tambahan" : `${answered}/${qs.length} terjawab`}
+              {saving === "ok" && " · tersimpan"}{saving === "err" && " · gagal!"}
             </div>
           </div>
         </div>
+        <div className="h-1 w-full bg-slate-100">
+          <div
+            className="h-full bg-nu transition-all duration-300"
+            style={{ width: `${qs.length ? Math.round((answered / qs.length) * 100) : 0}%` }}
+          />
+        </div>
       </div>
 
-      <div className="mx-auto max-w-3xl space-y-4 p-4">
+      <div className="mx-auto max-w-3xl space-y-3.5 px-3 py-4 sm:space-y-4 sm:px-4">
         {qs.map((q) => (
           <section key={q.id} className="card">
-            <div className="flex gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-nu text-sm font-bold text-white">{q.no}</div>
-              <div className="min-w-0 flex-1">
-                <Teks>{q.teks}</Teks>
-                {q.tipe === "PG" ? (
-                  <div className="mt-3 space-y-2">
-                    {q.opsi.map((o, i) => (
-                      <label key={o.key} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${ans[q.id] === o.key ? "border-nu bg-nu-light" : "border-slate-200 hover:bg-slate-50"}`}>
-                        <input type="radio" name={q.id} className="mt-1.5" checked={ans[q.id] === o.key} onChange={() => set(q.id, o.key)} />
-                        <span className="font-semibold">{String.fromCharCode(65 + i)}.</span>
-                        <Teks className="min-w-0 flex-1">{o.teks}</Teks>
-                      </label>
-                    ))}
-                  </div>
-                ) : (
-                  <textarea className="input mt-3 min-h-28" placeholder="Tulis jawaban Anda di sini…" value={ans[q.id] || ""} onChange={(e) => set(q.id, e.target.value)} />
-                )}
+            <div className="mb-2.5 flex items-center justify-between border-b border-slate-100 pb-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-nu text-xs font-bold text-white">
+                  {q.no}
+                </span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  {q.tipe === "PG" ? "Pilihan Ganda" : "Isian / Uraian"}
+                </span>
               </div>
+              {(ans[q.id] || "").trim() ? (
+                <span className="rounded-full bg-nu-light px-2 py-0.5 text-[11px] font-semibold text-nu">
+                  Terjawab
+                </span>
+              ) : (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+                  Belum dijawab
+                </span>
+              )}
+            </div>
+            <div className="min-w-0">
+              <Teks className="text-[15px] sm:text-base">{q.teks}</Teks>
+              {q.tipe === "PG" ? (
+                <div className="mt-3 space-y-2">
+                  {q.opsi.map((o, i) => (
+                    <label
+                      key={o.key}
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition active:scale-[0.995] ${
+                        ans[q.id] === o.key
+                          ? "border-nu bg-nu-light ring-1 ring-nu"
+                          : "border-slate-200 bg-white hover:bg-slate-50"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name={q.id}
+                        className="mt-1 h-4 w-4 shrink-0 accent-nu"
+                        checked={ans[q.id] === o.key}
+                        onChange={() => set(q.id, o.key)}
+                      />
+                      <span className="shrink-0 font-bold text-slate-700">
+                        {String.fromCharCode(65 + i)}.
+                      </span>
+                      <Teks className="min-w-0 flex-1 text-[15px] sm:text-base">{o.teks}</Teks>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <textarea
+                  className="input mt-3 min-h-32 text-base"
+                  placeholder="Tulis jawaban Anda di sini…"
+                  value={ans[q.id] || ""}
+                  onChange={(e) => set(q.id, e.target.value)}
+                />
+              )}
             </div>
           </section>
         ))}
