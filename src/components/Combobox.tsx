@@ -73,20 +73,38 @@ export default function Combobox({
     const isMobile = window.innerWidth < 768;
     const prevBodyPb = document.body.style.paddingBottom;
     if (isMobile) {
-      document.body.style.paddingBottom = "42vh";
+      document.body.style.paddingBottom = "45vh";
     }
     const t1 = window.setTimeout(() => {
       inputRef.current?.focus({ preventScroll: true });
-      rootRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 10);
     const t2 = window.setTimeout(() => {
       if (isMobile) {
-        rootRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }, 280);
+
+    const vv = window.visualViewport;
+    let minVvHeight = vv ? vv.height : window.innerHeight;
+    const onVvResize = () => {
+      if (!vv) return;
+      if (vv.height < minVvHeight) {
+        minVvHeight = vv.height;
+      } else if (vv.height - minVvHeight > 120) {
+        setOpen(false);
+      }
+    };
+    if (isMobile && vv) {
+      vv.addEventListener("resize", onVvResize);
+    }
+
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
+      if (isMobile && vv) {
+        vv.removeEventListener("resize", onVvResize);
+      }
       if (isMobile) {
         document.body.style.paddingBottom = prevBodyPb;
       }
@@ -111,7 +129,7 @@ export default function Combobox({
   }
 
   return (
-    <div ref={rootRef} className="relative scroll-mt-6" onKeyDown={handleKeyDown}>
+    <div ref={rootRef} className="relative scroll-mt-16" onKeyDown={handleKeyDown}>
       <button
         type="button"
         disabled={disabled}
@@ -183,13 +201,25 @@ export default function Combobox({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onBlur={() => {
+                if (window.innerWidth >= 768) return;
+                window.setTimeout(() => {
+                  if (!rootRef.current?.contains(document.activeElement)) {
+                    setOpen(false);
+                  }
+                }, 150);
+              }}
               placeholder={searchPlaceholder}
               className="w-full bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400"
             />
             {query && (
               <button
                 type="button"
-                onClick={() => setQuery("")}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  setQuery("");
+                  inputRef.current?.focus();
+                }}
                 className="text-xs text-slate-400 hover:text-slate-600"
               >
                 ✕
