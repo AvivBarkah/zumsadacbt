@@ -72,9 +72,13 @@ model Submission {
   mulai         DateTime    @default(now())
   selesai       DateTime?
   seed          Int
-  ip            String?
-  deviceId      String?
-  answers       Answer[]
+  ip                    String?
+  deviceId              String?
+  swapCode              String?
+  swapExpiresAt         DateTime?
+  swapCount             Int         @default(0)
+  swapRequesterDeviceId String?
+  answers               Answer[]
   violations    Violation[]
 
   @@unique([examId, studentId])

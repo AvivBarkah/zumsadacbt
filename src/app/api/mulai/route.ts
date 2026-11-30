@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { DEVICE_COOKIE, STUDENT_COOKIE, makeDeviceToken } from "@/lib/auth";
 import { clientIp, normalizeJurusan, randomSeed, tingkatOf } from "@/lib/util";
+import { deadline } from "@/lib/score";
 
 const Body = z.object({
   studentId: z.string().optional(),
@@ -71,6 +72,20 @@ export async function POST(req: Request) {
     return Response.json({ error: `Jadwal ujian telah berakhir pada ${exam.selesaiAt.toLocaleString("id-ID")}.` }, { status: 403 });
   }
 
+  const nomorDipakai = await prisma.submission.findFirst({
+    where: {
+      examId: exam.id,
+      nomorPeserta,
+      NOT: { studentId: student.id },
+    },
+  });
+  if (nomorDipakai) {
+    return Response.json(
+      { error: "Nomor peserta ini sudah digunakan oleh peserta lain pada ujian ini." },
+      { status: 409 }
+    );
+  }
+
   const c = await cookies();
   let deviceId = c.get(DEVICE_COOKIE)?.value;
   if (!deviceId) deviceId = makeDeviceToken();
@@ -88,19 +103,39 @@ export async function POST(req: Request) {
   });
 
   if (sub) {
+    const dl = deadline(exam, sub.mulai);
+    if (sub.selesai || Date.now() > dl.getTime()) {
+      if (!sub.selesai) {
+        await prisma.submission.update({ where: { id: sub.id }, data: { selesai: dl } });
+      }
+      return Response.json(
+        { error: "Anda sudah menyelesaikan ujian ini. Hubungi admin untuk reset jika diperlukan.", code: "ALREADY_FINISHED" },
+        { status: 409 }
+      );
+    }
+
     if (sub.deviceId && sub.deviceId !== deviceId) {
-      return Response.json({ error: "Identitas ini sudah dikunci pada perangkat lain. Hubungi admin untuk reset." }, { status: 409 });
+      return Response.json(
+        {
+          error: "Identitas ini sedang aktif di perangkat lain.",
+          code: "CONFLICT_DEVICE",
+          conflict: {
+            submissionId: sub.id,
+            mulai: sub.mulai.toISOString(),
+            swapCount: sub.swapCount,
+            canSwap: sub.swapCount < 1,
+          },
+        },
+        { status: 409 }
+      );
     }
     if (!sub.deviceId) {
       sub = await prisma.submission.update({ where: { id: sub.id }, data: { deviceId, nomorPeserta } });
     } else if (sub.nomorPeserta !== nomorPeserta) {
-      await prisma.violation.create({
-        data: {
-          submissionId: sub.id,
-          tipe: "MUAT_ULANG",
-          detail: `Nomor peserta berbeda saat login (${sub.nomorPeserta} → ${nomorPeserta})`,
-        },
-      });
+      return Response.json(
+        { error: "Nomor peserta tidak sesuai dengan nomor yang terdaftar pada identitas ini." },
+        { status: 409 }
+      );
     }
     if (sub.ip && sub.ip !== ip && sub.ip !== "unknown") {
       await prisma.violation.create({

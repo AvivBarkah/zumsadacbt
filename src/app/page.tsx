@@ -5,6 +5,29 @@ import Combobox from "../components/Combobox";
 
 type Siswa = { id: string; nama: string; noAbsen: number; jurusan: string };
 type ExamInfo = { tingkat: string; judul: string };
+type DeviceSession =
+  | { status: "NONE" }
+  | {
+      status: "ACTIVE" | "FINISHED";
+      submissionId: string;
+      examJudul: string;
+      nama: string;
+      ruangKelas: string;
+      jurusan: string;
+      nomorPeserta: string;
+      mulai: string;
+      selesai: string | null;
+      swapCount: number;
+      canSwap: boolean;
+      terjawab: number;
+      total: number;
+    };
+type ConflictInfo = {
+  submissionId: string;
+  mulai: string;
+  swapCount: number;
+  canSwap: boolean;
+};
 
 function useLiveClock() {
   const [clock, setClock] = useState({ time: "--:--:--", date: "" });
@@ -101,12 +124,25 @@ export default function Home() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const [sesi, setSesi] = useState<DeviceSession | null>(null);
+  const [sesiBusy, setSesiBusy] = useState(false);
+  const [sesiErr, setSesiErr] = useState("");
+  const [conflict, setConflict] = useState<ConflictInfo | null>(null);
+  const [swapCodeOut, setSwapCodeOut] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [swapBusy, setSwapBusy] = useState(false);
+  const [swapErr, setSwapErr] = useState("");
+  const [showSwapSheet, setShowSwapSheet] = useState(false);
+  const [swapInput, setSwapInput] = useState("");
+
   useEffect(() => {
-    fetch("/api/kelas")
-      .then((r) => r.json())
-      .then((d) => {
+    Promise.all([
+      fetch("/api/kelas").then((r) => r.json()),
+      fetch("/api/sesi-perangkat").then((r) => r.json()).catch(() => ({ status: "NONE" })),
+    ])
+      .then(([d, s]) => {
         setKelas(d.kelas || []);
         setExams(d.exams || []);
+        setSesi(s || { status: "NONE" });
       })
       .finally(() => setLoadingInit(false));
   }, []);
@@ -121,8 +157,9 @@ export default function Home() {
       .finally(() => setLoadingSiswa(false));
   }, [k]);
 
+  const anySheetOpen = konfirm || Boolean(conflict) || showSwapSheet;
   useEffect(() => {
-    if (!konfirm) return;
+    if (!anySheetOpen) return;
     const prevBodyOverflow = document.body.style.overflow;
     const prevHtmlOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
@@ -131,7 +168,7 @@ export default function Home() {
       document.body.style.overflow = prevBodyOverflow;
       document.documentElement.style.overflow = prevHtmlOverflow;
     };
-  }, [konfirm]);
+  }, [anySheetOpen]);
 
   const kelasOptions = useMemo(
     () =>
@@ -193,6 +230,12 @@ export default function Home() {
       if (!res.ok) {
         setBusy(false);
         setKonfirm(false);
+        if (d.code === "CONFLICT_DEVICE" && d.conflict) {
+          setSwapCodeOut(null);
+          setSwapErr("");
+          setConflict(d.conflict);
+          return;
+        }
         return setErr(d.error || "Gagal memulai ujian");
       }
       router.push("/ujian");
@@ -200,6 +243,108 @@ export default function Home() {
       setBusy(false);
       setKonfirm(false);
       setErr("Gagal terhubung ke server. Periksa koneksi internet Anda.");
+    }
+  }
+
+  async function lanjutkanUjian() {
+    setSesiBusy(true);
+    setSesiErr("");
+    try {
+      const res = await fetch("/api/lanjutkan", { method: "POST" });
+      const d = await res.json();
+      if (!res.ok) {
+        setSesiBusy(false);
+        if (d.selesai) {
+          const fresh = await fetch("/api/sesi-perangkat").then((r) => r.json()).catch(() => null);
+          if (fresh) setSesi(fresh);
+          return;
+        }
+        return setSesiErr(d.error || "Gagal melanjutkan ujian.");
+      }
+      router.push("/ujian");
+    } catch {
+      setSesiBusy(false);
+      setSesiErr("Gagal terhubung ke server.");
+    }
+  }
+
+  function lihatBuktiSelesai() {
+    if (!sesi || sesi.status !== "FINISHED") return;
+    try {
+      sessionStorage.setItem(
+        "cbt_receipt",
+        JSON.stringify({
+          nama: sesi.nama,
+          kelas: sesi.ruangKelas,
+          judul: sesi.examJudul,
+          terjawab: sesi.terjawab,
+          total: sesi.total,
+          waktu: sesi.selesai
+            ? new Date(sesi.selesai).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+            : "--:--",
+        })
+      );
+    } catch {}
+    router.push("/selesai");
+  }
+
+  async function mintaKodeTukar() {
+    if (!conflict) return;
+    setSwapBusy(true);
+    setSwapErr("");
+    try {
+      const res = await fetch("/api/tukar-perangkat/minta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ submissionId: conflict.submissionId }),
+      });
+      const d = await res.json();
+      setSwapBusy(false);
+      if (!res.ok) return setSwapErr(d.error || "Gagal membuat kode tukar.");
+      setSwapCodeOut({ code: d.code, expiresAt: d.expiresAt });
+    } catch {
+      setSwapBusy(false);
+      setSwapErr("Gagal terhubung ke server.");
+    }
+  }
+
+  async function masukSetelahTukar() {
+    setSwapBusy(true);
+    setSwapErr("");
+    try {
+      const res = await fetch("/api/lanjutkan", { method: "POST" });
+      const d = await res.json();
+      if (!res.ok) {
+        setSwapBusy(false);
+        return setSwapErr(d.error || "Perangkat lama belum mengonfirmasi kode.");
+      }
+      router.push("/ujian");
+    } catch {
+      setSwapBusy(false);
+      setSwapErr("Gagal terhubung ke server.");
+    }
+  }
+
+  async function konfirmasiLepasPerangkat(e: React.FormEvent) {
+    e.preventDefault();
+    setSwapBusy(true);
+    setSwapErr("");
+    try {
+      const res = await fetch("/api/tukar-perangkat/konfirmasi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: swapInput.trim() }),
+      });
+      const d = await res.json();
+      setSwapBusy(false);
+      if (!res.ok) return setSwapErr(d.error || "Kode tidak valid.");
+      setShowSwapSheet(false);
+      setSwapInput("");
+      setSesiErr("");
+      setSesi({ status: "NONE" });
+    } catch {
+      setSwapBusy(false);
+      setSwapErr("Gagal terhubung ke server.");
     }
   }
 
@@ -350,6 +495,118 @@ export default function Home() {
             />
 
             <div className="p-5 sm:p-8">
+              {sesi && sesi.status !== "NONE" ? (
+                <div>
+                  <div className="mb-5 flex items-center gap-3">
+                    <div
+                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-wider text-white shadow-sm"
+                      style={{
+                        background:
+                          sesi.status === "FINISHED"
+                            ? "linear-gradient(135deg, #059669, #10b981)"
+                            : "linear-gradient(135deg, #0d9488, #0f766e)",
+                      }}
+                    >
+                      {sesi.status === "FINISHED" ? "✓" : "CBT"}
+                    </div>
+                    <div>
+                      <h2 className="text-lg font-extrabold tracking-tight text-[#0f172a] sm:text-xl">
+                        {sesi.status === "FINISHED" ? "Ujian Telah Selesai" : "Sesi Ujian Ditemukan"}
+                      </h2>
+                      <p className="text-xs text-[#64748b]">
+                        {sesi.status === "FINISHED"
+                          ? "Perangkat ini terkunci untuk ujian yang sudah selesai"
+                          : "Perangkat Anda terhubung dengan sesi ujian aktif"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="divide-y divide-dashed divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-1 text-sm">
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <span className="text-xs text-slate-500">Nama Peserta</span>
+                      <span className="text-right font-bold text-[#0f172a]">{sesi.nama}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <span className="text-xs text-slate-500">Kelas / Jurusan</span>
+                      <span className="font-semibold text-slate-800">
+                        {sesi.ruangKelas} &middot; {sesi.jurusan}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <span className="text-xs text-slate-500">Mata Pelajaran</span>
+                      <span className="text-right font-semibold text-slate-800">{sesi.examJudul}</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 py-3">
+                      <span className="text-xs text-slate-500">No. Peserta</span>
+                      <span className="rounded-lg bg-[#f0fdfa] px-2.5 py-1 font-mono text-xs font-bold text-[#0f766e] ring-1 ring-teal-200/80">
+                        {sesi.nomorPeserta}
+                      </span>
+                    </div>
+                  </div>
+
+                  {sesiErr && (
+                    <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 py-3 text-xs font-medium text-[#e11d48]">
+                      <span>{sesiErr}</span>
+                    </div>
+                  )}
+
+                  {sesi.status === "ACTIVE" ? (
+                    <div className="mt-5 space-y-3">
+                      <button
+                        type="button"
+                        disabled={sesiBusy}
+                        onClick={lanjutkanUjian}
+                        className="group flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99] disabled:opacity-60"
+                        style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                      >
+                        {sesiBusy && (
+                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                        )}
+                        <span>{sesiBusy ? "Memuat..." : "Lanjutkan Ujian"}</span>
+                        {!sesiBusy && (
+                          <svg className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                          </svg>
+                        )}
+                      </button>
+
+                      <div className="pt-1 text-center">
+                        {sesi.canSwap ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSwapErr("");
+                              setSwapInput("");
+                              setShowSwapSheet(true);
+                            }}
+                            className="text-xs font-semibold text-slate-500 underline-offset-4 transition hover:text-[#0f766e] hover:underline"
+                          >
+                            Salah pilih identitas? Tukar Perangkat
+                          </button>
+                        ) : (
+                          <p className="text-[11px] text-slate-400">
+                            Batas tukar perangkat mandiri (1x) sudah terpakai. Hubungi admin untuk reset.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-5 space-y-3">
+                      <div className="rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] px-4 py-3 text-xs leading-relaxed text-[#065f46]">
+                        Jawaban Anda sudah terkirim. Anda tidak perlu logout—silakan tutup aplikasi Riyo Exambro.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={lihatBuktiSelesai}
+                        className="flex min-h-[46px] w-full items-center justify-center rounded-xl border-2 border-[#0d9488]/40 bg-white px-4 text-sm font-bold text-[#0f766e] transition hover:bg-[#f0fdfa]"
+                      >
+                        Lihat Bukti Selesai
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
               {/* Header Form */}
               <div className="mb-6">
                 <div className="flex items-center gap-3">
@@ -653,6 +910,8 @@ export default function Home() {
                   </svg>
                 </button>
               </form>
+                </>
+              )}
             </div>
           </div>
 
@@ -780,6 +1039,174 @@ export default function Home() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* BOTTOM SHEET: BENTROK PERANGKAT (HP-2 / PEMILIK ASLI) */}
+      {conflict && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+          <div
+            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
+            onClick={() => !swapBusy && setConflict(null)}
+          />
+          <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+            <div
+              className="shrink-0 px-6 py-5 text-white"
+              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
+                Konfirmasi Perangkat
+              </p>
+              <h2 className="mt-0.5 text-lg font-bold">Identitas Aktif di Perangkat Lain</h2>
+            </div>
+
+            <div className="overflow-y-auto overscroll-contain p-6">
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-950">
+                <p className="font-semibold">
+                  Sesi atas nama ini sudah dimulai pukul{" "}
+                  {new Date(conflict.mulai).toLocaleTimeString("id-ID", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}{" "}
+                  WIB di perangkat lain.
+                </p>
+                {conflict.canSwap ? (
+                  <ol className="mt-2 list-decimal space-y-1 pl-4 text-amber-900">
+                    <li>
+                      Tekan <b>Minta Kode Tukar</b> di bawah ini.
+                    </li>
+                    <li>
+                      Minta teman yang memakai nama Anda membuka <b>halaman awal</b> aplikasi, lalu pilih <b>Tukar Perangkat</b>.
+                    </li>
+                    <li>
+                      Masukkan kode di HP teman, lalu tekan <b>Masuk Sekarang</b> di HP ini.
+                    </li>
+                  </ol>
+                ) : (
+                  <p className="mt-1.5 text-amber-900">
+                    Batas tukar perangkat mandiri (1x) sudah habis. Silakan hubungi pengawas/admin untuk reset perangkat.
+                  </p>
+                )}
+              </div>
+
+              {swapCodeOut && (
+                <div className="mt-4 rounded-2xl border-2 border-[#0d9488]/40 bg-[#f0fdfa] p-4 text-center">
+                  <p className="text-[11px] font-bold uppercase tracking-widest text-[#0f766e]">
+                    Kode Tukar Perangkat (Berlaku 3 Menit)
+                  </p>
+                  <p className="mt-1.5 font-mono text-3xl font-extrabold tracking-[0.35em] text-[#042f2e]">
+                    {swapCodeOut.code}
+                  </p>
+                </div>
+              )}
+
+              {swapErr && (
+                <div className="mt-3 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 py-2.5 text-xs font-medium text-[#e11d48]">
+                  {swapErr}
+                </div>
+              )}
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={swapBusy}
+                  onClick={() => setConflict(null)}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Tutup
+                </button>
+                {conflict.canSwap && !swapCodeOut && (
+                  <button
+                    type="button"
+                    disabled={swapBusy}
+                    onClick={mintaKodeTukar}
+                    className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition disabled:opacity-60"
+                    style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  >
+                    {swapBusy ? "Membuat..." : "Minta Kode Tukar"}
+                  </button>
+                )}
+                {swapCodeOut && (
+                  <button
+                    type="button"
+                    disabled={swapBusy}
+                    onClick={masukSetelahTukar}
+                    className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition disabled:opacity-60"
+                    style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  >
+                    {swapBusy ? "Memeriksa..." : "Masuk Sekarang"}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BOTTOM SHEET: LEPAS & TUKAR PERANGKAT (HP-1) */}
+      {showSwapSheet && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+          <div
+            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
+            onClick={() => !swapBusy && setShowSwapSheet(false)}
+          />
+          <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+            <div
+              className="shrink-0 px-6 py-5 text-white"
+              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
+                Pelepasan Sesi
+              </p>
+              <h2 className="mt-0.5 text-lg font-bold">Lepas &amp; Tukar Perangkat</h2>
+            </div>
+
+            <form onSubmit={konfirmasiLepasPerangkat} className="overflow-y-auto overscroll-contain p-6">
+              <p className="text-xs leading-relaxed text-slate-600">
+                Masukkan <b>4 digit kode</b> yang tampil di layar HP pemilik identitas ini. Hanya berlaku 1 kali dan tercatat di laporan pengawas.
+              </p>
+
+              <div className="mt-4">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={swapInput}
+                  onChange={(e) => setSwapInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                  placeholder="0000"
+                  className="h-14 w-full rounded-xl border-2 border-[#0d9488]/50 bg-white text-center font-mono text-2xl font-extrabold tracking-[0.4em] text-[#0f172a] focus:border-[#0d9488] focus:outline-none focus:ring-4 focus:ring-[#0d9488]/20"
+                  autoFocus
+                />
+              </div>
+
+              {swapErr && (
+                <div className="mt-3 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 py-2.5 text-xs font-medium text-[#e11d48]">
+                  {swapErr}
+                </div>
+              )}
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  disabled={swapBusy}
+                  onClick={() => setShowSwapSheet(false)}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={swapBusy || swapInput.length !== 4}
+                  className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition disabled:opacity-50"
+                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                >
+                  {swapBusy ? "Memproses..." : "Lepas Perangkat"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

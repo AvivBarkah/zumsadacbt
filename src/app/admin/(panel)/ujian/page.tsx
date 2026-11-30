@@ -17,6 +17,70 @@ import {
   X,
 } from "lucide-react";
 
+const HOURS_24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+const MINUTES_60 = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
+
+/** Input tanggal + jam 24 jam (HH:mm) yang selalu konsisten tanpa format AM/PM. */
+function DateTime24Input({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const datePart = value ? value.slice(0, 10) : "";
+  const timePart = value && value.includes("T") ? value.slice(11, 16) : "";
+  const hour = timePart ? timePart.slice(0, 2) : "07";
+  const minute = timePart ? timePart.slice(3, 5) : "00";
+
+  const todayLocal = () => {
+    const now = new Date();
+    const p = (n: number) => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+  };
+
+  return (
+    <div className="mt-1 flex items-center gap-1.5">
+      <input
+        type="date"
+        className="h-10 min-w-0 flex-1 rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs font-semibold text-[#0f172a] outline-none focus:border-[#0d9488]"
+        value={datePart}
+        onChange={(e) => {
+          const d = e.target.value;
+          onChange(d ? `${d}T${hour}:${minute}` : "");
+        }}
+      />
+      <div className="flex h-10 shrink-0 items-center gap-0.5 rounded-xl border border-[#e2e8f0] bg-white px-2 text-xs font-semibold text-[#0f172a] focus-within:border-[#0d9488]">
+        <select
+          aria-label="Jam (24 jam)"
+          className="cursor-pointer bg-transparent font-mono outline-none"
+          value={hour}
+          onChange={(e) => onChange(`${datePart || todayLocal()}T${e.target.value}:${minute}`)}
+        >
+          {HOURS_24.map((h) => (
+            <option key={h} value={h}>
+              {h}
+            </option>
+          ))}
+        </select>
+        <span className="text-[#64748b]">:</span>
+        <select
+          aria-label="Menit"
+          className="cursor-pointer bg-transparent font-mono outline-none"
+          value={minute}
+          onChange={(e) => onChange(`${datePart || todayLocal()}T${hour}:${e.target.value}`)}
+        >
+          {MINUTES_60.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+  );
+}
+
 type Exam = {
   id: string;
   judul: string;
@@ -321,8 +385,8 @@ export default function UjianList() {
                 {/* Settings Body */}
                 <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-2">
                   {/* Jadwal Pelaksanaan */}
-                  <div className="rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-col rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
+                    <div className="mb-3 flex min-h-[28px] flex-wrap items-center justify-between gap-2">
                       <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
                         <CalendarDays className="h-4 w-4" /> Jadwal Pelaksanaan
                       </p>
@@ -347,30 +411,26 @@ export default function UjianList() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="text-[11px] font-bold text-[#64748b]">
-                        Waktu Mulai (Opsional)
-                        <input
-                          type="datetime-local"
-                          className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-white px-3 text-xs font-semibold text-[#0f172a] outline-none focus:border-[#0d9488]"
+                      <label className="block text-[11px] font-bold text-[#64748b]">
+                        Waktu Mulai
+                        <DateTime24Input
                           value={draft.mulaiAt}
-                          onChange={(event) => updSchedule(exam.id, "mulaiAt", event.target.value)}
+                          onChange={(val) => updSchedule(exam.id, "mulaiAt", val)}
                         />
                       </label>
-                      <label className="text-[11px] font-bold text-[#64748b]">
-                        Waktu Selesai (Opsional)
-                        <input
-                          type="datetime-local"
-                          className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-white px-3 text-xs font-semibold text-[#0f172a] outline-none focus:border-[#0d9488]"
+                      <label className="block text-[11px] font-bold text-[#64748b]">
+                        Waktu Selesai
+                        <DateTime24Input
                           value={draft.selesaiAt}
-                          onChange={(event) => updSchedule(exam.id, "selesaiAt", event.target.value)}
+                          onChange={(val) => updSchedule(exam.id, "selesaiAt", val)}
                         />
                       </label>
                     </div>
                   </div>
 
                   {/* Waktu Pengerjaan */}
-                  <div className="rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
-                    <div className="mb-3 flex items-center justify-between">
+                  <div className="flex flex-col rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
+                    <div className="mb-3 flex min-h-[28px] items-center justify-between">
                       <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
                         <Clock3 className="h-4 w-4" /> Waktu Pengerjaan
                       </p>
@@ -385,7 +445,7 @@ export default function UjianList() {
                           ["minMenit", "Minimal"],
                         ] as const
                       ).map(([key, label]) => (
-                        <label key={key} className="text-[11px] font-bold text-[#64748b]">
+                        <label key={key} className="block text-[11px] font-bold text-[#64748b]">
                           {label}
                           <div className="mt-1 flex h-10 items-center rounded-xl border border-[#e2e8f0] bg-white px-2.5 focus-within:border-[#0d9488]">
                             <input
