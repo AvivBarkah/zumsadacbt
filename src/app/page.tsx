@@ -93,9 +93,10 @@ export default function Home() {
   const [loadingSiswa, setLoadingSiswa] = useState(false);
   const [sid, setSid] = useState("");
   const [manual, setManual] = useState(false);
-  const [m, setM] = useState({ nama: "", ruangKelas: "", noAbsen: "", jurusan: "" });
+  const [m, setM] = useState({ nama: "", ruangKelas: "", jurusan: "" });
   const [nomor, setNomor] = useState("");
   const [konfirm, setKonfirm] = useState(false);
+  const [acknowledged, setAcknowledged] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -144,7 +145,7 @@ export default function Home() {
 
   const step1Done = manual ? Boolean(m.ruangKelas) : Boolean(k);
   const step2Done = manual
-    ? m.nama.trim().length > 2 && Boolean(m.noAbsen) && m.jurusan.trim().length > 0
+    ? m.nama.trim().length > 2 && m.jurusan.trim().length > 0
     : Boolean(pilih);
   const step3Done = nomor.trim().length > 0;
 
@@ -154,6 +155,7 @@ export default function Home() {
     e.preventDefault();
     if (canSubmit) {
       setErr("");
+      setAcknowledged(false);
       setKonfirm(true);
     }
   }
@@ -167,8 +169,8 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           manual
-            ? { manual: m, nomorPeserta: nomor }
-            : { studentId: sid, nomorPeserta: nomor }
+            ? { manual: m, nomorPeserta: nomor, acknowledged }
+            : { studentId: sid, nomorPeserta: nomor, acknowledged }
         ),
       });
       const d = await res.json();
@@ -496,36 +498,20 @@ export default function Home() {
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                          No. Absen
-                        </label>
-                        <input
-                          className={inputBase}
-                          inputMode="numeric"
-                          placeholder="01"
-                          value={m.noAbsen}
-                          onChange={(e) =>
-                            setM({ ...m, noAbsen: e.target.value.replace(/\D/g, "") })
-                          }
-                        />
-                      </div>
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                          Jurusan
-                        </label>
-                        <select
-                          className={inputBase}
-                          value={m.jurusan}
-                          onChange={(e) => setM({ ...m, jurusan: e.target.value })}
-                        >
-                          <option value="">-- Pilih --</option>
-                          {["TSM", "TKR", "TKJ", "BISDIG", "DKV", "DPB"].map((j) => (
-                            <option key={j} value={j}>{j}</option>
-                          ))}
-                        </select>
-                      </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                        Jurusan
+                      </label>
+                      <select
+                        className={inputBase}
+                        value={m.jurusan}
+                        onChange={(e) => setM({ ...m, jurusan: e.target.value })}
+                      >
+                        <option value="">-- Pilih --</option>
+                        {["TSM", "TKR", "TKJ", "BISDIG", "DKV", "DPB"].map((j) => (
+                          <option key={j} value={j}>{j}</option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 )}
@@ -636,8 +622,7 @@ export default function Home() {
                 <div className="flex items-center justify-between gap-3 py-3">
                   <span className="text-xs text-slate-500">Kelas / Absen</span>
                   <span className="font-semibold text-slate-800">
-                    {manual ? m.ruangKelas : k} &middot; No.{" "}
-                    {String(manual ? m.noAbsen : pilih?.noAbsen).padStart(2, "0")}
+                    {manual ? m.ruangKelas : k} &middot; No. {manual ? "Ditetapkan otomatis" : String(pilih?.noAbsen).padStart(2, "0")}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 py-3">
@@ -653,6 +638,18 @@ export default function Home() {
                   </span>
                 </div>
               </div>
+
+              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-xs font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={acknowledged}
+                  onChange={(e) => setAcknowledged(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#0d9488]"
+                />
+                <span>
+                  Saya memastikan bahwa nama, kelas, nomor absen, jurusan, dan nomor peserta di atas benar-benar milik saya sendiri.
+                </span>
+              </label>
 
               <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
                 <svg className="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -674,7 +671,7 @@ export default function Home() {
                 </button>
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || !acknowledged}
                   onClick={mulai}
                   className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition disabled:opacity-60"
                   style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
