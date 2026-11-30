@@ -23,6 +23,8 @@ const Patch = z.object({
   acakSoal: z.boolean().optional(),
   acakOpsi: z.boolean().optional(),
   isActive: z.boolean().optional(),
+  mulaiAt: z.string().nullable().optional(),
+  selesaiAt: z.string().nullable().optional(),
 });
 
 export async function PATCH(req: Request, { params }: Ctx) {
@@ -30,6 +32,28 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const { id } = await params;
   const p = Patch.safeParse(await req.json().catch(() => ({})));
   if (!p.success) return Response.json({ error: "Data tidak valid" }, { status: 400 });
-  const exam = await prisma.exam.update({ where: { id }, data: p.data });
+
+  const data: Record<string, unknown> = { ...p.data };
+  if (p.data.mulaiAt !== undefined)
+    data.mulaiAt = p.data.mulaiAt ? new Date(p.data.mulaiAt) : null;
+  if (p.data.selesaiAt !== undefined)
+    data.selesaiAt = p.data.selesaiAt ? new Date(p.data.selesaiAt) : null;
+
+  const existing = await prisma.exam.findUnique({
+    where: { id },
+    select: { mulaiAt: true, selesaiAt: true },
+  });
+  if (!existing) return Response.json({ error: "Ujian tidak ditemukan" }, { status: 404 });
+
+  const effectiveStart = Object.prototype.hasOwnProperty.call(data, "mulaiAt")
+    ? data.mulaiAt instanceof Date ? data.mulaiAt : null
+    : existing.mulaiAt;
+  const effectiveEnd = Object.prototype.hasOwnProperty.call(data, "selesaiAt")
+    ? data.selesaiAt instanceof Date ? data.selesaiAt : null
+    : existing.selesaiAt;
+  if (effectiveStart && effectiveEnd && effectiveStart >= effectiveEnd)
+    return Response.json({ error: "Waktu selesai harus setelah waktu mulai" }, { status: 400 });
+
+  const exam = await prisma.exam.update({ where: { id }, data });
   return Response.json({ exam });
 }

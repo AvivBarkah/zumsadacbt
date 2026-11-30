@@ -4,6 +4,11 @@ import { cookies } from "next/headers";
 const SECRET = () => process.env.SESSION_SECRET || "dev-secret-change-me";
 export const ADMIN_COOKIE = "cbt_admin";
 export const STUDENT_COOKIE = "cbt_sid";
+export const DEVICE_COOKIE = "cbt_device";
+
+export function makeDeviceToken() {
+  return crypto.randomBytes(32).toString("base64url");
+}
 
 function sign(v: string) {
   return crypto.createHmac("sha256", SECRET()).update(v).digest("hex");

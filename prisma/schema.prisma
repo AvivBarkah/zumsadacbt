@@ -40,6 +40,8 @@ model Exam {
   acakSoal       Boolean      @default(true)
   acakOpsi       Boolean      @default(true)
   isActive       Boolean      @default(false)
+  mulaiAt        DateTime?
+  selesaiAt      DateTime?
   createdAt      DateTime     @default(now())
   questions      Question[]
   submissions    Submission[]
@@ -71,10 +73,12 @@ model Submission {
   selesai       DateTime?
   seed          Int
   ip            String?
+  deviceId      String?
   answers       Answer[]
   violations    Violation[]
 
   @@unique([examId, studentId])
+  @@unique([examId, deviceId])
 }
 
 model Answer {

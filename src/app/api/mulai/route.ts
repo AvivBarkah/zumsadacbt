@@ -1,51 +1,57 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { STUDENT_COOKIE } from "@/lib/auth";
+import { DEVICE_COOKIE, STUDENT_COOKIE, makeDeviceToken } from "@/lib/auth";
 import { clientIp, normalizeJurusan, randomSeed, tingkatOf } from "@/lib/util";
 
 const Body = z.object({
   studentId: z.string().optional(),
-  manual: z
-    .object({
-      nama: z.string().trim().min(3),
-      ruangKelas: z.string().trim().min(1),
-      noAbsen: z.coerce.number().int().min(1).max(99),
-      jurusan: z.string().trim().min(2),
-    })
-    .optional(),
+  manual: z.object({
+    nama: z.string().trim().min(3),
+    ruangKelas: z.string().trim().min(1),
+    jurusan: z.string().trim().min(2),
+  }).optional(),
   nomorPeserta: z.string().trim().min(1, "Nomor peserta wajib diisi").max(40),
+  acknowledged: z.boolean().refine((value) => value, "Konfirmasi identitas wajib dicentang"),
 });
 
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success)
-    return Response.json(
-      { error: parsed.error.issues[0]?.message || "Data tidak valid" },
-      { status: 400 }
-    );
-  const { studentId, manual, nomorPeserta } = parsed.data;
+    return Response.json({ error: parsed.error.issues[0]?.message || "Data tidak valid" }, { status: 400 });
 
+  const { studentId, manual, nomorPeserta } = parsed.data;
   let student = null;
+
   if (studentId) {
     student = await prisma.student.findUnique({ where: { id: studentId } });
   } else if (manual) {
     const kelas = manual.ruangKelas.toUpperCase().replace(/\s+/g, "-");
-    const nama = manual.nama.replace(/\s+/g, " ");
-    student =
-      (await prisma.student.findFirst({
-        where: { ruangKelas: kelas, nama: { equals: nama, mode: "insensitive" } },
-      })) ||
-      (await prisma.student.create({
-        data: {
-          nama,
-          ruangKelas: kelas,
-          noAbsen: manual.noAbsen,
-          jurusan: normalizeJurusan(manual.jurusan),
-          isManual: true,
-        },
-      }));
+    const nama = manual.nama.replace(/\s+/g, " ").trim();
+
+    student = await prisma.student.findFirst({
+      where: { ruangKelas: kelas, nama: { equals: nama, mode: "insensitive" } },
+    });
+
+    if (!student) {
+      student = await prisma.$transaction(async (tx) => {
+        const max = await tx.student.aggregate({
+          where: { ruangKelas: kelas },
+          _max: { noAbsen: true },
+        });
+        return tx.student.create({
+          data: {
+            nama,
+            ruangKelas: kelas,
+            noAbsen: (max._max.noAbsen || 0) + 1,
+            jurusan: normalizeJurusan(manual.jurusan),
+            isManual: true,
+          },
+        });
+      });
+    }
   }
+
   if (!student)
     return Response.json({ error: "Siswa tidak ditemukan" }, { status: 404 });
 
@@ -53,39 +59,67 @@ export async function POST(req: Request) {
   const exam = tingkat
     ? await prisma.exam.findFirst({ where: { tingkat, isActive: true } })
     : null;
+
   if (!exam)
-    return Response.json(
-      { error: "Belum ada ujian aktif untuk kelas Anda." },
-      { status: 403 }
-    );
+    return Response.json({ error: "Belum ada ujian aktif untuk kelas Anda." }, { status: 403 });
+
+  const now = Date.now();
+  if (exam.mulaiAt && now < exam.mulaiAt.getTime()) {
+    return Response.json({ error: `Ujian belum dibuka. Jadwal mulai ${exam.mulaiAt.toLocaleString("id-ID")}.` }, { status: 403 });
+  }
+  if (exam.selesaiAt && now > exam.selesaiAt.getTime()) {
+    return Response.json({ error: `Jadwal ujian telah berakhir pada ${exam.selesaiAt.toLocaleString("id-ID")}.` }, { status: 403 });
+  }
+
+  const c = await cookies();
+  let deviceId = c.get(DEVICE_COOKIE)?.value;
+  if (!deviceId) deviceId = makeDeviceToken();
+
+  const deviceOwner = await prisma.submission.findFirst({
+    where: { examId: exam.id, deviceId },
+  });
+  if (deviceOwner && deviceOwner.studentId !== student.id) {
+    return Response.json({ error: "Perangkat ini sudah dikunci untuk identitas peserta lain." }, { status: 409 });
+  }
 
   const ip = clientIp(req);
   let sub = await prisma.submission.findUnique({
     where: { examId_studentId: { examId: exam.id, studentId: student.id } },
   });
+
   if (sub) {
-    if (sub.ip && sub.ip !== ip && sub.ip !== "unknown") {
+    if (sub.deviceId && sub.deviceId !== deviceId) {
+      return Response.json({ error: "Identitas ini sudah dikunci pada perangkat lain. Hubungi admin untuk reset." }, { status: 409 });
+    }
+    if (!sub.deviceId) {
+      sub = await prisma.submission.update({ where: { id: sub.id }, data: { deviceId, nomorPeserta } });
+    } else if (sub.nomorPeserta !== nomorPeserta) {
       await prisma.violation.create({
         data: {
           submissionId: sub.id,
-          tipe: "IP_BERBEDA",
-          detail: `Masuk kembali dari IP berbeda (${sub.ip} → ${ip})`,
+          tipe: "MUAT_ULANG",
+          detail: `Nomor peserta berbeda saat login (${sub.nomorPeserta} → ${nomorPeserta})`,
         },
+      });
+    }
+    if (sub.ip && sub.ip !== ip && sub.ip !== "unknown") {
+      await prisma.violation.create({
+        data: { submissionId: sub.id, tipe: "IP_BERBEDA", detail: `Masuk kembali dari IP berbeda (${sub.ip} → ${ip})` },
       });
     }
   } else {
     sub = await prisma.submission.create({
-      data: {
-        examId: exam.id,
-        studentId: student.id,
-        nomorPeserta,
-        seed: randomSeed(),
-        ip,
-      },
+      data: { examId: exam.id, studentId: student.id, nomorPeserta, seed: randomSeed(), ip, deviceId },
     });
   }
 
-  const c = await cookies();
+  c.set(DEVICE_COOKIE, deviceId, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: !!process.env.VERCEL,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
   c.set(STUDENT_COOKIE, sub.id, {
     httpOnly: true,
     sameSite: "lax",
@@ -93,5 +127,6 @@ export async function POST(req: Request) {
     path: "/",
     maxAge: 60 * 60 * 24,
   });
+
   return Response.json({ ok: true, resumed: sub.nomorPeserta !== nomorPeserta || undefined });
 }

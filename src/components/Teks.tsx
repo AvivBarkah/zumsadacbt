@@ -1,4 +1,5 @@
 import React from "react";
+import DOMPurify from "isomorphic-dompurify";
 
 const ARAB = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/g;
 const ARAB_RUN =
@@ -25,7 +26,21 @@ function renderUnderline(text: string) {
 
 /** Render teks soal: baris Arab → blok RTL (font mushaf); campuran → inline. Mendukung __garis bawah__. */
 export function Teks({ children, className = "" }: { children: string; className?: string }) {
-  const lines = (children || "").split("\n");
+  const value = children || "";
+  if (/^\s*</.test(value)) {
+    const clean = DOMPurify.sanitize(value, {
+      ALLOWED_TAGS: ["p", "br", "strong", "b", "em", "i", "u", "ul", "ol", "li", "blockquote", "span", "div"],
+      ALLOWED_ATTR: ["dir", "lang", "class", "style", "data-math"],
+    });
+    return (
+      <div
+        className={`${className} [&_p]:whitespace-pre-wrap [&_p]:break-words [&_p]:leading-relaxed [&_[dir=rtl]]:font-quran [&_[dir=rtl]]:text-right [&_[dir=rtl]]:text-[1.55em] [&_[dir=rtl]]:leading-[2.5] [&_[lang=ar]]:font-quran [&_[lang=ar]]:text-right [&_[lang=ar]]:text-[1.55em] [&_[lang=ar]]:leading-[2.5]`}
+        dangerouslySetInnerHTML={{ __html: clean }}
+      />
+    );
+  }
+
+  const lines = value.split("\n");
   return (
     <div className={className}>
       {lines.map((line, i) => {

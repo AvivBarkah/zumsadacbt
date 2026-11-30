@@ -34,6 +34,16 @@ body {
   font-family: var(--font-amiri), serif;
   font-size: 1.25em;
 }
+.rich-text-editor {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+.rich-text-editor[dir="rtl"] {
+  direction: rtl;
+  font-family: var(--font-quran), var(--font-amiri), serif;
+  font-size: 1.55em;
+  line-height: 2.5;
+  text-align: right;
+}
 @media print {
   .no-print {
     display: none !important;
