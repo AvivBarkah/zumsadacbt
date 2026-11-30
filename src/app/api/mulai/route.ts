@@ -57,9 +57,43 @@ export async function POST(req: Request) {
     return Response.json({ error: "Siswa tidak ditemukan" }, { status: 404 });
 
   const tingkat = tingkatOf(student.ruangKelas);
-  const exam = tingkat
-    ? await prisma.exam.findFirst({ where: { tingkat, isActive: true } })
+  const nowDate = new Date();
+  let exam = tingkat
+    ? await prisma.exam.findFirst({
+        where: {
+          tingkat,
+          isActive: true,
+          AND: [
+            { OR: [{ mulaiAt: null }, { mulaiAt: { lte: nowDate } }] },
+            { OR: [{ selesaiAt: null }, { selesaiAt: { gte: nowDate } }] },
+          ],
+        },
+        orderBy: [{ mulaiAt: "asc" }, { createdAt: "asc" }],
+      })
     : null;
+
+  if (!exam && tingkat) {
+    const upcoming = await prisma.exam.findFirst({
+      where: { tingkat, isActive: true, mulaiAt: { gt: nowDate } },
+      orderBy: { mulaiAt: "asc" },
+    });
+    if (upcoming?.mulaiAt) {
+      return Response.json(
+        { error: `Ujian belum dibuka. Jadwal mulai ${upcoming.mulaiAt.toLocaleString("id-ID")}.` },
+        { status: 403 }
+      );
+    }
+    const ended = await prisma.exam.findFirst({
+      where: { tingkat, isActive: true, selesaiAt: { lt: nowDate } },
+      orderBy: { selesaiAt: "desc" },
+    });
+    if (ended?.selesaiAt) {
+      return Response.json(
+        { error: `Jadwal ujian telah berakhir pada ${ended.selesaiAt.toLocaleString("id-ID")}.` },
+        { status: 403 }
+      );
+    }
+  }
 
   if (!exam)
     return Response.json({ error: "Belum ada ujian aktif untuk kelas Anda." }, { status: 403 });

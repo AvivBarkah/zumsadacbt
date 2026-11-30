@@ -10,9 +10,17 @@ export async function GET() {
     .map((r) => r.ruangKelas)
     .filter((k) => ["XI", "XII"].includes(tingkatOf(k) || ""))
     .sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
+  const now = new Date();
   const exams = await prisma.exam.findMany({
-    where: { isActive: true },
+    where: {
+      isActive: true,
+      AND: [
+        { OR: [{ mulaiAt: null }, { mulaiAt: { lte: now } }] },
+        { OR: [{ selesaiAt: null }, { selesaiAt: { gte: now } }] },
+      ],
+    },
     select: { tingkat: true, judul: true },
+    orderBy: [{ mulaiAt: "asc" }, { createdAt: "asc" }],
   });
   return Response.json({ kelas, exams });
 }

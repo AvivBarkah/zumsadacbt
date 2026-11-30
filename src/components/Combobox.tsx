@@ -66,11 +66,31 @@ export default function Combobox({
   }, []);
 
   useEffect(() => {
-    if (open) {
-      setTimeout(() => inputRef.current?.focus(), 10);
-    } else {
+    if (!open) {
       setQuery("");
+      return;
     }
+    const isMobile = window.innerWidth < 768;
+    const prevBodyPb = document.body.style.paddingBottom;
+    if (isMobile) {
+      document.body.style.paddingBottom = "42vh";
+    }
+    const t1 = window.setTimeout(() => {
+      inputRef.current?.focus({ preventScroll: true });
+      rootRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 10);
+    const t2 = window.setTimeout(() => {
+      if (isMobile) {
+        rootRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 280);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      if (isMobile) {
+        document.body.style.paddingBottom = prevBodyPb;
+      }
+    };
   }, [open]);
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -91,18 +111,17 @@ export default function Combobox({
   }
 
   return (
-    <div ref={rootRef} className="relative" onKeyDown={handleKeyDown}>
+    <div ref={rootRef} className="relative scroll-mt-6" onKeyDown={handleKeyDown}>
       <button
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen((o) => !o)}
-        className={`flex h-[46px] w-full items-center justify-between gap-2 rounded-xl border-2 px-3.5 text-left text-sm transition ${
-          disabled
-            ? "cursor-not-allowed border-[#0d9488]/30 bg-[#f0fdfa]/50 text-slate-500"
-            : open
+        className={`flex h-[46px] w-full items-center justify-between gap-2 rounded-xl border-2 px-3.5 text-left text-sm transition ${disabled
+          ? "cursor-not-allowed border-[#0d9488]/30 bg-[#f0fdfa]/50 text-slate-500"
+          : open
             ? "border-[#0d9488] bg-white ring-4 ring-[#0d9488]/20"
             : "border-[#0d9488]/50 bg-white hover:border-[#0d9488]/80"
-        }`}
+          }`}
       >
         <div className="flex min-w-0 items-center gap-2">
           {selected?.badge && (
@@ -195,22 +214,20 @@ export default function Combobox({
                         onChange(opt.value);
                         setOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition ${
-                        isSelected
-                          ? "bg-teal-50 font-semibold text-teal-900"
-                          : isActive
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition ${isSelected
+                        ? "bg-teal-50 font-semibold text-teal-900"
+                        : isActive
                           ? "bg-slate-100 text-slate-900"
                           : "text-slate-700 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         {opt.badge && (
                           <span
-                            className={`flex h-6 min-w-[26px] shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-bold ${
-                              isSelected
-                                ? "bg-teal-600 text-white"
-                                : "bg-slate-100 text-slate-600"
-                            }`}
+                            className={`flex h-6 min-w-[26px] shrink-0 items-center justify-center rounded-md px-1.5 text-xs font-bold ${isSelected
+                              ? "bg-teal-600 text-white"
+                              : "bg-slate-100 text-slate-600"
+                              }`}
                           >
                             {opt.badge}
                           </span>
