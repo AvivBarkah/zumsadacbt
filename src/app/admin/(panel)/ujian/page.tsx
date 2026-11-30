@@ -2,7 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Check, ChevronRight, Clock3, FileQuestion, LoaderCircle, Plus, Users } from "lucide-react";
+import {
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  FileQuestion,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Save,
+  Shuffle,
+  Users,
+  X,
+} from "lucide-react";
 
 type Exam = {
   id: string;
@@ -31,28 +44,57 @@ export default function UjianList() {
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
-  const [scheduleDraft, setScheduleDraft] = useState<Record<string, { mulaiAt: string; selesaiAt: string }>>({});
+  const [scheduleDraft, setScheduleDraft] = useState<
+    Record<string, { mulaiAt: string; selesaiAt: string }>
+  >({});
 
-  const load = async () => {
-    setLoading(true);
+  // Modal buat ujian baru
+  const [showNew, setShowNew] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newForm, setNewForm] = useState({
+    judul: "",
+    tingkat: "XI" as "XI" | "XII",
+    durasiMenit: 60,
+    toleransiMenit: 10,
+    minMenit: 30,
+  });
+
+  const load = async (silent = false) => {
+    if (!silent) setLoading(true);
     try {
       const r = await fetch("/api/admin/exams");
       const d = await r.json();
       const nextExams = d.exams || [];
       setExams(nextExams);
-      setScheduleDraft(Object.fromEntries(nextExams.map((exam: Exam) => [exam.id, {
-        mulaiAt: toLocalInput(exam.mulaiAt),
-        selesaiAt: toLocalInput(exam.selesaiAt),
-      }] )));
+      setScheduleDraft(
+        Object.fromEntries(
+          nextExams.map((exam: Exam) => [
+            exam.id,
+            {
+              mulaiAt: toLocalInput(exam.mulaiAt),
+              selesaiAt: toLocalInput(exam.selesaiAt),
+            },
+          ])
+        )
+      );
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, []);
 
-  const activeCount = useMemo(() => exams.filter((exam) => exam.isActive).length, [exams]);
-  const questionCount = useMemo(() => exams.reduce((sum, exam) => sum + exam._count.questions, 0), [exams]);
+  const activeCount = useMemo(() => exams.filter((e) => e.isActive).length, [exams]);
+  const questionCount = useMemo(
+    () => exams.reduce((sum, e) => sum + e._count.questions, 0),
+    [exams]
+  );
+  const totalSubmissions = useMemo(
+    () => exams.reduce((sum, e) => sum + e._count.submissions, 0),
+    [exams]
+  );
 
   async function patch(id: string, data: Partial<Exam>) {
     setError("");
@@ -64,16 +106,18 @@ export default function UjianList() {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
       setError(d.error || "Perubahan belum dapat disimpan");
-      await load();
+      await load(true);
       return;
     }
     setSaved("Perubahan tersimpan");
-    window.setTimeout(() => setSaved(""), 1800);
-    await load();
+    window.setTimeout(() => setSaved(""), 2000);
+    await load(true);
   }
 
   const upd = (id: string, key: keyof Exam, value: unknown) =>
-    setExams((items) => items.map((item) => (item.id === id ? { ...item, [key]: value } : item)));
+    setExams((items) =>
+      items.map((item) => (item.id === id ? { ...item, [key]: value } : item))
+    );
 
   function updSchedule(id: string, key: "mulaiAt" | "selesaiAt", value: string) {
     setScheduleDraft((draft) => ({
@@ -95,78 +139,445 @@ export default function UjianList() {
     });
   }
 
+  async function createExam(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setCreating(true);
+    try {
+      const r = await fetch("/api/admin/exams", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newForm),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setError(d.error || "Gagal membuat ujian");
+        return;
+      }
+      setShowNew(false);
+      setNewForm({ judul: "", tingkat: "XI", durasiMenit: 60, toleransiMenit: 10, minMenit: 30 });
+      setSaved("Ujian baru berhasil dibuat");
+      window.setTimeout(() => setSaved(""), 2000);
+      await load(true);
+    } finally {
+      setCreating(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
+      {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[.14em] text-teal-700">Perencanaan</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-950">Ujian & Jadwal</h1>
-          <p className="mt-1 text-sm text-slate-500">Susun soal, waktu pelaksanaan, dan pengaturan pengerjaan.</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-[#0d9488]">
+            Perencanaan
+          </p>
+          <h1 className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0f172a]">
+            Ujian &amp; Bank Soal
+          </h1>
+          <p className="mt-0.5 text-sm text-[#64748b]">
+            Atur status aktif, jadwal, durasi pengerjaan, dan kelola butir soal.
+          </p>
         </div>
-        <button type="button" className="flex h-11 items-center justify-center gap-2 rounded-lg bg-[#0f766e] px-4 text-sm font-bold text-white shadow-[0_8px_18px_rgba(15,118,110,.16)]" onClick={() => document.querySelector<HTMLInputElement>("input[data-exam-title]")?.focus()}>
-          <Plus className="h-4 w-4" /> Ujian Baru
+
+        <button
+          type="button"
+          onClick={() => setShowNew(true)}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition active:scale-[0.99]"
+          style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+        >
+          <Plus className="h-4 w-4" />
+          <span>Ujian Baru</span>
         </button>
       </div>
 
+      {/* KPI Strip */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-500">Ujian aktif</span><CalendarDays className="h-4 w-4 text-teal-700" /></div><p className="mt-2 text-2xl font-extrabold text-slate-950">{activeCount}</p></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-500">Total soal</span><FileQuestion className="h-4 w-4 text-teal-700" /></div><p className="mt-2 text-2xl font-extrabold text-slate-950">{questionCount}</p></div>
-        <div className="rounded-xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between"><span className="text-xs font-bold text-slate-500">Peserta masuk</span><Users className="h-4 w-4 text-teal-700" /></div><p className="mt-2 text-2xl font-extrabold text-slate-950">{exams.reduce((sum, exam) => sum + exam._count.submissions, 0)}</p></div>
+        {[
+          {
+            label: "Ujian Aktif",
+            value: `${activeCount} / ${exams.length}`,
+            icon: CalendarDays,
+            bg: "border-[#ccfbf1] bg-[#f0fdfa] text-[#0f766e]",
+          },
+          {
+            label: "Total Butir Soal",
+            value: questionCount,
+            icon: FileQuestion,
+            bg: "border-[#a7f3d0] bg-[#ecfdf5] text-[#059669]",
+          },
+          {
+            label: "Peserta Masuk",
+            value: totalSubmissions,
+            icon: Users,
+            bg: "border-[#e2e8f0] bg-slate-100 text-slate-700",
+          },
+        ].map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <div
+              key={kpi.label}
+              className="rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-[0_2px_12px_rgba(15,23,42,0.04)]"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[#64748b]">{kpi.label}</span>
+                <span className={`grid h-8 w-8 place-items-center rounded-xl border ${kpi.bg}`}>
+                  <Icon className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-extrabold tabular-nums text-[#0f172a]">
+                {kpi.value}
+              </p>
+            </div>
+          );
+        })}
       </div>
 
-      {(saved || error) && <div className={`rounded-xl border px-4 py-3 text-sm font-semibold ${error ? "border-red-200 bg-red-50 text-red-700" : "border-emerald-200 bg-emerald-50 text-emerald-700"}`}>{error || saved}</div>}
+      {/* Toast Feedback */}
+      {(saved || error) && (
+        <div
+          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-bold ${
+            error
+              ? "border-[#fecdd3] bg-[#fff1f2] text-[#e11d48]"
+              : "border-[#a7f3d0] bg-[#ecfdf5] text-[#059669]"
+          }`}
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{error || saved}</span>
+        </div>
+      )}
 
+      {/* Exam Cards */}
       {loading ? (
-        <div className="grid min-h-52 place-items-center rounded-xl border border-slate-200 bg-white text-slate-500"><LoaderCircle className="h-6 w-6 animate-spin" /></div>
+        <div className="grid min-h-52 place-items-center rounded-2xl border border-[#e2e8f0] bg-white text-[#64748b]">
+          <LoaderCircle className="h-6 w-6 animate-spin text-[#0d9488]" />
+        </div>
       ) : (
         <div className="space-y-4">
-          {exams.map((exam) => (
-            <article key={exam.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_4px_18px_rgba(15,23,42,.04)]">
-              <div className="flex flex-col gap-4 border-b border-slate-100 p-4 md:flex-row md:items-center md:justify-between md:p-5">
-                <div className="min-w-0 flex-1">
-                  <div className="mb-2 flex items-center gap-2">
-                    <span className="rounded-md bg-teal-50 px-2 py-1 text-[10.5px] font-extrabold text-teal-800">KELAS {exam.tingkat}</span>
-                    {exam.isActive && <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-1 text-[10.5px] font-bold text-emerald-700"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Aktif</span>}
+          {exams.map((exam) => {
+            const draft = scheduleDraft[exam.id] || { mulaiAt: "", selesaiAt: "" };
+            const hasSchedule = Boolean(draft.mulaiAt || draft.selesaiAt);
+            return (
+              <article
+                key={exam.id}
+                className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]"
+              >
+                <div
+                  className="h-1.5 w-full"
+                  style={{
+                    background: exam.isActive
+                      ? "linear-gradient(90deg, #0d9488, #14b8a6, #059669)"
+                      : "#e2e8f0",
+                  }}
+                />
+
+                {/* Card Header */}
+                <div className="flex flex-col gap-4 border-b border-[#f1f5f9] p-4 sm:p-5 md:flex-row md:items-center md:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <span className="rounded-md border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-0.5 text-[11px] font-extrabold text-[#0f766e]">
+                        KELAS {exam.tingkat}
+                      </span>
+                      {exam.isActive ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-2.5 py-0.5 text-[11px] font-bold text-[#059669]">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#059669]" />
+                          Aktif (Siswa bisa masuk)
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
+                          Nonaktif
+                        </span>
+                      )}
+                      <span className="text-xs font-medium text-[#64748b]">
+                        &bull; {exam._count.questions} soal &bull; {exam._count.submissions} peserta
+                      </span>
+                    </div>
+
+                    <div className="group relative max-w-xl">
+                      <input
+                        data-exam-title={exam.id}
+                        className="w-full rounded-xl border border-transparent bg-transparent py-1 pr-8 text-lg font-extrabold text-[#0f172a] outline-none transition hover:border-slate-200 hover:bg-slate-50/60 focus:border-[#0d9488] focus:bg-white focus:px-3"
+                        value={exam.judul}
+                        onChange={(event) => upd(exam.id, "judul", event.target.value)}
+                        onBlur={() => patch(exam.id, { judul: exam.judul })}
+                      />
+                      <Pencil className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-300 transition group-hover:text-slate-500" />
+                    </div>
                   </div>
-                  <input data-exam-title={exam.id} className="w-full max-w-xl border-0 bg-transparent text-lg font-extrabold text-slate-950 outline-none placeholder:text-slate-400 focus:ring-0" value={exam.judul} onChange={(event) => upd(exam.id, "judul", event.target.value)} onBlur={() => patch(exam.id, { judul: exam.judul })} />
-                  <p className="mt-1 text-xs text-slate-500">{exam._count.questions} soal · {exam._count.submissions} peserta masuk</p>
+
+                  {/* Active Toggle */}
+                  <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-3.5 text-xs font-bold text-[#0f172a] transition hover:border-[#0d9488] md:min-w-[185px]">
+                    <span>Aktifkan Ujian</span>
+                    <input
+                      type="checkbox"
+                      checked={exam.isActive}
+                      onChange={(event) => patch(exam.id, { isActive: event.target.checked })}
+                      className="peer sr-only"
+                    />
+                    <span className="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-[#0d9488] after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-sm after:transition peer-checked:after:translate-x-5" />
+                  </label>
                 </div>
 
-                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-700 md:min-w-44">
-                  <span>Status ujian</span>
-                  <input type="checkbox" checked={exam.isActive} onChange={(event) => patch(exam.id, { isActive: event.target.checked })} className="peer sr-only" />
-                  <span className="relative h-6 w-11 rounded-full bg-slate-300 transition peer-checked:bg-[#0f766e] after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-5" />
+                {/* Settings Body */}
+                <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-2">
+                  {/* Jadwal Pelaksanaan */}
+                  <div className="rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                        <CalendarDays className="h-4 w-4" /> Jadwal Pelaksanaan
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        {hasSchedule && (
+                          <button
+                            type="button"
+                            onClick={() => patch(exam.id, { mulaiAt: null, selesaiAt: null })}
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+                          >
+                            Kosongkan
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => saveSchedule(exam.id)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-1 text-[11px] font-bold text-[#0f766e] transition hover:bg-teal-100"
+                        >
+                          <Save className="h-3 w-3" /> Simpan Jadwal
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="text-[11px] font-bold text-[#64748b]">
+                        Waktu Mulai (Opsional)
+                        <input
+                          type="datetime-local"
+                          className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-white px-3 text-xs font-semibold text-[#0f172a] outline-none focus:border-[#0d9488]"
+                          value={draft.mulaiAt}
+                          onChange={(event) => updSchedule(exam.id, "mulaiAt", event.target.value)}
+                        />
+                      </label>
+                      <label className="text-[11px] font-bold text-[#64748b]">
+                        Waktu Selesai (Opsional)
+                        <input
+                          type="datetime-local"
+                          className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-white px-3 text-xs font-semibold text-[#0f172a] outline-none focus:border-[#0d9488]"
+                          value={draft.selesaiAt}
+                          onChange={(event) => updSchedule(exam.id, "selesaiAt", event.target.value)}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Waktu Pengerjaan */}
+                  <div className="rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                        <Clock3 className="h-4 w-4" /> Waktu Pengerjaan
+                      </p>
+                      <span className="text-[11px] text-[#64748b]">Otomatis tersimpan</span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {(
+                        [
+                          ["durasiMenit", "Durasi"],
+                          ["toleransiMenit", "Toleransi"],
+                          ["minMenit", "Minimal"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <label key={key} className="text-[11px] font-bold text-[#64748b]">
+                          {label}
+                          <div className="mt-1 flex h-10 items-center rounded-xl border border-[#e2e8f0] bg-white px-2.5 focus-within:border-[#0d9488]">
+                            <input
+                              type="number"
+                              min={0}
+                              className="min-w-0 flex-1 bg-transparent text-sm font-extrabold tabular-nums text-[#0f172a] outline-none"
+                              value={exam[key]}
+                              onChange={(event) =>
+                                upd(exam.id, key, Number(event.target.value))
+                              }
+                              onBlur={() => patch(exam.id, { [key]: exam[key] })}
+                            />
+                            <span className="text-[10.5px] font-semibold text-slate-400">mnt</span>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card Footer */}
+                <div className="flex flex-col gap-3 border-t border-[#f1f5f9] bg-slate-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                  <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#64748b]">
+                    <span className="inline-flex items-center gap-1.5 text-slate-400">
+                      <Shuffle className="h-3.5 w-3.5" /> Pengacakan:
+                    </span>
+                    <label className="flex cursor-pointer items-center gap-2 text-[#0f172a]">
+                      <input
+                        type="checkbox"
+                        checked={exam.acakSoal}
+                        onChange={(event) =>
+                          patch(exam.id, { acakSoal: event.target.checked })
+                        }
+                        className="h-4 w-4 accent-[#0d9488]"
+                      />
+                      Acak urutan soal
+                    </label>
+                    <label className="flex cursor-pointer items-center gap-2 text-[#0f172a]">
+                      <input
+                        type="checkbox"
+                        checked={exam.acakOpsi}
+                        onChange={(event) =>
+                          patch(exam.id, { acakOpsi: event.target.checked })
+                        }
+                        className="h-4 w-4 accent-[#0d9488]"
+                      />
+                      Acak opsi PG
+                    </label>
+                  </div>
+
+                  <Link
+                    href={`/admin/ujian/${exam.id}`}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.25)] transition active:scale-[0.99]"
+                    style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  >
+                    <span>Kelola Soal ({exam._count.questions})</span>
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Modal Ujian Baru */}
+      {showNew && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm"
+            onClick={() => !creating && setShowNew(false)}
+          />
+          <form
+            onSubmit={createExam}
+            className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl"
+          >
+            <div
+              className="flex items-center justify-between px-6 py-4 text-white"
+              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
+            >
+              <div>
+                <p className="text-[10.5px] font-semibold uppercase tracking-widest text-teal-200">
+                  ASAS Ganjil 2026/2027
+                </p>
+                <h2 className="text-base font-bold">Buat Ujian Baru</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNew(false)}
+                className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-6">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Judul Ujian / Mata Pelajaran
+                </label>
+                <input
+                  required
+                  autoFocus
+                  placeholder="Misal: Fiqih / Qurdits Kelas XI"
+                  className="h-11 w-full rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3.5 text-sm font-semibold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+                  value={newForm.judul}
+                  onChange={(e) => setNewForm({ ...newForm, judul: e.target.value })}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Tingkat Kelas Target
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {(["XI", "XII"] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setNewForm({ ...newForm, tingkat: t })}
+                      className={`h-11 rounded-xl border text-sm font-bold transition ${
+                        newForm.tingkat === t
+                          ? "border-[#0d9488] bg-[#f0fdfa] text-[#0f766e] ring-2 ring-[#0d9488]/20"
+                          : "border-[#e2e8f0] bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      Kelas {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2.5">
+                <label className="text-[11px] font-bold text-[#64748b]">
+                  Durasi (mnt)
+                  <input
+                    type="number"
+                    min={1}
+                    className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-sm font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+                    value={newForm.durasiMenit}
+                    onChange={(e) =>
+                      setNewForm({ ...newForm, durasiMenit: Number(e.target.value) })
+                    }
+                  />
+                </label>
+                <label className="text-[11px] font-bold text-[#64748b]">
+                  Toleransi (mnt)
+                  <input
+                    type="number"
+                    min={0}
+                    className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-sm font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+                    value={newForm.toleransiMenit}
+                    onChange={(e) =>
+                      setNewForm({ ...newForm, toleransiMenit: Number(e.target.value) })
+                    }
+                  />
+                </label>
+                <label className="text-[11px] font-bold text-[#64748b]">
+                  Minimal (mnt)
+                  <input
+                    type="number"
+                    min={0}
+                    className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-sm font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+                    value={newForm.minMenit}
+                    onChange={(e) =>
+                      setNewForm({ ...newForm, minMenit: Number(e.target.value) })
+                    }
+                  />
                 </label>
               </div>
 
-              <div className="grid gap-5 p-4 md:grid-cols-[1fr_1fr] md:p-5">
-                <div>
-                  <p className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase text-slate-500"><Clock3 className="h-4 w-4 text-teal-700" /> Jadwal pelaksanaan</p>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="text-[11.5px] font-bold text-slate-600">Mulai<input type="datetime-local" className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-800 outline-none focus:border-teal-600" value={scheduleDraft[exam.id]?.mulaiAt ?? ""} onChange={(event) => updSchedule(exam.id, "mulaiAt", event.target.value)} /></label>
-                    <label className="text-[11.5px] font-bold text-slate-600">Selesai<input type="datetime-local" className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-semibold text-slate-800 outline-none focus:border-teal-600" value={scheduleDraft[exam.id]?.selesaiAt ?? ""} onChange={(event) => updSchedule(exam.id, "selesaiAt", event.target.value)} /></label>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-3 flex items-center justify-between gap-3"><p className="text-xs font-extrabold uppercase text-slate-500">Waktu pengerjaan</p><button type="button" onClick={() => saveSchedule(exam.id)} className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-[11px] font-extrabold text-teal-800 hover:bg-teal-100">Simpan jadwal</button></div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {([["durasiMenit", "Durasi"], ["toleransiMenit", "Toleransi"], ["minMenit", "Minimal"]] as const).map(([key, label]) => (
-                      <label key={key} className="text-[10.5px] font-bold text-slate-500">{label}<div className="mt-1 flex h-10 items-center rounded-lg border border-slate-200 bg-slate-50 px-2"><input type="number" className="min-w-0 flex-1 border-0 bg-transparent text-sm font-extrabold text-slate-900 outline-none" value={exam[key]} onChange={(event) => upd(exam.id, key, Number(event.target.value))} onBlur={() => patch(exam.id, { [key]: exam[key] })} /><span className="text-[9.5px]">mnt</span></div></label>
-                    ))}
-                  </div>
-                </div>
+              <div className="flex gap-2.5 pt-2">
+                <button
+                  type="button"
+                  disabled={creating}
+                  onClick={() => setShowNew(false)}
+                  className="h-11 flex-1 rounded-xl border border-[#e2e8f0] text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating}
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-bold text-white shadow-md disabled:opacity-60"
+                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                >
+                  {creating && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                  <span>{creating ? "Menyimpan..." : "Buat Ujian"}</span>
+                </button>
               </div>
-
-              <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 md:flex-row md:items-center md:justify-between md:px-5">
-                <div className="flex flex-wrap gap-4 text-xs font-semibold text-slate-600">
-                  <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={exam.acakSoal} onChange={(event) => patch(exam.id, { acakSoal: event.target.checked })} className="h-4 w-4 accent-teal-700" /> Acak soal</label>
-                  <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={exam.acakOpsi} onChange={(event) => patch(exam.id, { acakOpsi: event.target.checked })} className="h-4 w-4 accent-teal-700" /> Acak opsi</label>
-                </div>
-                <Link href={`/admin/ujian/${exam.id}`} className="flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-extrabold text-slate-700 hover:border-teal-200 hover:bg-teal-50 hover:text-teal-800">Kelola soal <ChevronRight className="h-4 w-4" /></Link>
-              </div>
-            </article>
-          ))}
+            </div>
+          </form>
         </div>
       )}
     </div>

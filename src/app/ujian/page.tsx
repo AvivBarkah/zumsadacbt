@@ -88,10 +88,31 @@ export default function Ujian() {
   }, [d?.mulai]);
 
   const selesaiKan = useCallback(() => {
+    try {
+      if (d) {
+        const qsList = d.questions || [];
+        const dijawab = qsList.filter((q) => (ansRef.current[q.id] || "").trim().length > 0).length;
+        sessionStorage.setItem(
+          "cbt_receipt",
+          JSON.stringify({
+            nama: d.nama,
+            kelas: d.kelas,
+            judul: d.judul,
+            terjawab: dijawab,
+            total: qsList.length,
+            waktu: new Date().toLocaleTimeString("id-ID", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            }),
+          })
+        );
+      }
+    } catch {}
     sessionStorage.removeItem("cbt_loaded");
     if (d?.mulai) localStorage.removeItem("cbt_ans_" + d.mulai);
     router.replace("/selesai");
-  }, [d?.mulai, router]);
+  }, [d, router]);
 
   useEffect(() => {
     if (!d?.mulai) return;

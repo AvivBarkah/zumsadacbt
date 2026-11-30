@@ -1,0 +1,297 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, FileText, LoaderCircle, Printer } from "lucide-react";
+import Kop from "@/components/Kop";
+import { Teks } from "@/components/Teks";
+
+type Exam = { id: string; judul: string; tingkat: string };
+type Question = {
+  id: string;
+  urutan: number;
+  tipe: "PG" | "ISIAN";
+  teks: string;
+  kunci: string | null;
+  bobot: number;
+};
+type Item = {
+  id: string;
+  nomorPeserta: string;
+  mulai: string;
+  selesai: string | null;
+  student: { nama: string; ruangKelas: string; noAbsen: number; jurusan: string };
+  hasil: { pgPoin: number; isianPoin: number; maxPoin: number; nilai: number };
+  pelanggaran: { status: "NORMAL" | "PERIKSA" | "CURIGA"; keluar: number; totalDetik: number };
+  answers: { questionId: string; jawaban: string; skor: number | null }[];
+};
+
+const statusLabel = {
+  NORMAL: "Normal",
+  PERIKSA: "Perlu Diperiksa",
+  CURIGA: "Mencurigakan",
+} as const;
+
+export default function LembarKerjaPage() {
+  const sp = useSearchParams();
+  const [exams, setExams] = useState<Exam[]>([]);
+  const [examId, setExamId] = useState(sp.get("examId") || "");
+  const [kelasList, setKelasList] = useState<string[]>([]);
+  const [kelas, setKelas] = useState(sp.get("kelas") || "");
+  const [showSoalIsian, setShowSoalIsian] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [exam, setExam] = useState<Exam | null>(null);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [items, setItems] = useState<Item[]>([]);
+
+  useEffect(() => {
+    fetch("/api/admin/exams")
+      .then((r) => r.json())
+      .then((d) => {
+        const list = d.exams || [];
+        setExams(list);
+        if (!examId && list[0]) setExamId(list[0].id);
+      });
+    fetch("/api/admin/siswa?kelas=__none__")
+      .then((r) => r.json())
+      .then((d) => setKelasList(d.kelas || []));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!examId) return;
+    setLoading(true);
+    fetch(`/api/admin/lembar-kerja?examId=${examId}&kelas=${encodeURIComponent(kelas)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        setExam(d.exam || null);
+        setQuestions(d.questions || []);
+        setItems(d.items || []);
+      })
+      .finally(() => setLoading(false));
+  }, [examId, kelas]);
+
+  const activeExam = exams.find((e) => e.id === examId) || exam;
+  const kelasOpt = kelasList.filter(
+    (k) => !activeExam || k.startsWith(activeExam.tingkat + "-") || k === activeExam.tingkat
+  );
+
+  const pgQuestions = questions.filter((q) => q.tipe === "PG");
+  const isianQuestions = questions.filter((q) => q.tipe === "ISIAN");
+
+  return (
+    <div className="space-y-5">
+      {/* Toolbar (tidak ikut tercetak) */}
+      <div className="no-print space-y-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <Link
+              href="/admin/rekap"
+              className="mb-1 inline-flex items-center gap-1.5 text-xs font-bold text-[#0d9488] hover:text-[#0f766e]"
+            >
+              <ArrowLeft className="h-4 w-4" /> Kembali ke Rekap
+            </Link>
+            <h1 className="text-2xl font-extrabold tracking-tight text-[#0f172a]">
+              Cetak / PDF Lembar Kerja Siswa
+            </h1>
+            <p className="mt-0.5 text-sm text-[#64748b]">
+              Pilih kelas lalu klik <b>Cetak / Simpan PDF</b> (1 siswa per halaman).
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={items.length === 0}
+            onClick={() => window.print()}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition active:scale-[0.99] disabled:opacity-50"
+            style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+          >
+            <Printer className="h-4 w-4" />
+            <span>Cetak / Simpan PDF ({items.length} Siswa)</span>
+          </button>
+        </div>
+
+        <div className="flex flex-col gap-2 rounded-2xl border border-[#e2e8f0] bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center">
+          <select
+            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488]"
+            value={examId}
+            onChange={(e) => {
+              setExamId(e.target.value);
+              setKelas("");
+            }}
+          >
+            {exams.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.judul}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488]"
+            value={kelas}
+            onChange={(e) => setKelas(e.target.value)}
+          >
+            <option value="">Semua kelas ({items.length} siswa)</option>
+            {kelasOpt.map((k) => (
+              <option key={k} value={k}>
+                Kelas {k}
+              </option>
+            ))}
+          </select>
+
+          <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e2e8f0] px-3 text-xs font-bold text-[#0f172a] hover:bg-[#f0fdfa]">
+            <input
+              type="checkbox"
+              className="h-4 w-4 accent-[#0d9488]"
+              checked={showSoalIsian}
+              onChange={(e) => setShowSoalIsian(e.target.checked)}
+            />
+            Sertakan teks soal isian
+          </label>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="grid min-h-60 place-items-center rounded-2xl border border-[#e2e8f0] bg-white text-[#64748b]">
+          <LoaderCircle className="h-6 w-6 animate-spin text-[#0d9488]" />
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl border border-[#e2e8f0] bg-white p-12 text-center text-sm text-[#64748b]">
+          <FileText className="mx-auto mb-2 h-8 w-8 text-slate-300" />
+          Belum ada peserta yang mengerjakan pada filter ini.
+        </div>
+      ) : (
+        <div className="space-y-8 print:space-y-0">
+          {items.map((item, idx) => {
+            const ansMap = new Map(item.answers.map((a) => [a.questionId, a]));
+            return (
+              <section
+                key={item.id}
+                className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-sm print:break-after-page print:rounded-none print:border-0 print:p-0 print:shadow-none"
+                style={{ pageBreakAfter: idx < items.length - 1 ? "always" : "auto" }}
+              >
+                {/* Kop Sekolah */}
+                <Kop judul={false} />
+
+                <div className="mt-2 border-y border-slate-300 py-1.5 text-center">
+                  <p className="text-xs font-extrabold uppercase tracking-wide text-slate-900">
+                    LEMBAR HASIL PEKERJAAN PESERTA — ASAS GANJIL 2026/2027
+                  </p>
+                  <p className="text-[11px] font-semibold text-slate-600">{activeExam?.judul}</p>
+                </div>
+
+                {/* Identitas & Nilai Ringkas */}
+                <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs print:bg-transparent">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Nama Peserta</span>
+                    <span className="font-bold text-slate-900">{item.student.nama}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">No. Peserta</span>
+                    <span className="font-mono font-bold text-slate-900">{item.nomorPeserta}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Kelas / Absen</span>
+                    <span className="font-bold text-slate-900">
+                      {item.student.ruangKelas} / {String(item.student.noAbsen).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Jurusan</span>
+                    <span className="font-bold text-slate-900">{item.student.jurusan}</span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Status Pengawasan</span>
+                    <span className="font-bold text-slate-900">
+                      {statusLabel[item.pelanggaran.status]} ({item.pelanggaran.keluar}x keluar)
+                    </span>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">Nilai Akhir</span>
+                    <span className="font-extrabold text-[#0f766e] print:text-slate-950">
+                      {item.hasil.nilai.toFixed(1)} (PG {item.hasil.pgPoin} + Isian {item.hasil.isianPoin})
+                    </span>
+                  </div>
+                </div>
+
+                {/* A. Pilihan Ganda (Grid Padat 4 Kolom) */}
+                {pgQuestions.length > 0 && (
+                  <div className="mt-3.5">
+                    <h3 className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-slate-800">
+                      A. Jawaban Pilihan Ganda
+                    </h3>
+                    <div className="grid grid-cols-4 gap-1.5 text-[11px] sm:grid-cols-5">
+                      {pgQuestions.map((q, qIdx) => {
+                        const a = ansMap.get(q.id)?.jawaban || "-";
+                        const ok = a === q.kunci;
+                        return (
+                          <div
+                            key={q.id}
+                            className={`flex items-center justify-between rounded border px-2 py-1 ${
+                              ok
+                                ? "border-emerald-300 bg-emerald-50/70 print:border-slate-300 print:bg-transparent"
+                                : "border-rose-300 bg-rose-50/70 print:border-slate-300 print:bg-transparent"
+                            }`}
+                          >
+                            <span className="font-bold text-slate-600">{qIdx + 1}.</span>
+                            <span className="font-mono font-bold text-slate-900">
+                              {a} {ok ? "✓" : `(${q.kunci})`}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* B. Jawaban Isian / Uraian */}
+                {isianQuestions.length > 0 && (
+                  <div className="mt-4">
+                    <h3 className="mb-2 text-xs font-extrabold uppercase tracking-wide text-slate-800">
+                      B. Jawaban Isian / Uraian
+                    </h3>
+                    <div className="space-y-2.5">
+                      {isianQuestions.map((q, qIdx) => {
+                        const ans = ansMap.get(q.id);
+                        return (
+                          <div
+                            key={q.id}
+                            className="rounded-lg border border-slate-300 p-2.5 text-xs"
+                          >
+                            <div className="mb-1 flex items-center justify-between border-b border-slate-200 pb-1">
+                              <span className="font-bold text-slate-800">
+                                Isian No. {qIdx + 1}
+                              </span>
+                              <span className="font-bold text-slate-700">
+                                Skor: {ans?.skor ?? "_____"} / {q.bobot}
+                              </span>
+                            </div>
+
+                            {showSoalIsian && (
+                              <div className="mb-1.5 text-[11px] text-slate-600">
+                                <Teks>{q.teks}</Teks>
+                              </div>
+                            )}
+
+                            <div className="rounded bg-slate-50 px-2.5 py-2 text-xs text-slate-900 print:border print:border-slate-200 print:bg-transparent">
+                              {ans?.jawaban?.trim() ? (
+                                <Teks>{ans.jawaban}</Teks>
+                              ) : (
+                                <span className="italic text-slate-400">(tidak dijawab)</span>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
