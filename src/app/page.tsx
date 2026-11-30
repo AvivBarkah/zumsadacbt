@@ -88,6 +88,7 @@ export default function Home() {
   const [kelas, setKelas] = useState<string[]>([]);
   const [exams, setExams] = useState<ExamInfo[]>([]);
   const [loadingInit, setLoadingInit] = useState(true);
+  const [tingkat, setTingkat] = useState<"" | "XI" | "XII">("");
   const [k, setK] = useState("");
   const [siswa, setSiswa] = useState<Siswa[]>([]);
   const [loadingSiswa, setLoadingSiswa] = useState(false);
@@ -122,12 +123,14 @@ export default function Home() {
 
   const kelasOptions = useMemo(
     () =>
-      kelas.map((x) => ({
-        value: x,
-        label: `Kelas ${x}`,
-        badge: x.startsWith("XII") ? "XII" : "XI",
-      })),
-    [kelas]
+      kelas
+        .filter((x) => !tingkat || x.startsWith(tingkat + "-") || x === tingkat)
+        .map((x) => ({
+          value: x,
+          label: `Ruang ${x}`,
+          badge: x.startsWith("XII") ? "XII" : "XI",
+        })),
+    [kelas, tingkat]
   );
 
   const siswaOptions = useMemo(
@@ -143,13 +146,14 @@ export default function Home() {
 
   const pilih = siswa.find((s) => s.id === sid);
 
+  const step0Done = Boolean(tingkat);
   const step1Done = manual ? Boolean(m.ruangKelas) : Boolean(k);
   const step2Done = manual
     ? m.nama.trim().length > 2 && m.jurusan.trim().length > 0
     : Boolean(pilih);
   const step3Done = nomor.trim().length > 0;
 
-  const canSubmit = step1Done && step2Done && step3Done && exams.length > 0 && !loadingInit;
+  const canSubmit = step0Done && step1Done && step2Done && step3Done && exams.length > 0 && !loadingInit;
 
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -353,16 +357,17 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Progress Stepper 3 Langkah */}
-                <div className="mt-5 grid grid-cols-3 gap-2">
+                {/* Progress Stepper 4 Langkah */}
+                <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {[
-                    { num: 1, label: "Kelas", done: step1Done },
-                    { num: 2, label: "Nama", done: step2Done },
-                    { num: 3, label: "No. Peserta", done: step3Done },
+                    { num: 1, label: "Tingkat", done: step0Done },
+                    { num: 2, label: "Ruang", done: step1Done },
+                    { num: 3, label: "Nama", done: step2Done },
+                    { num: 4, label: "No. Peserta", done: step3Done },
                   ].map((step) => (
                     <div
                       key={step.num}
-                      className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 transition-all ${
+                      className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 transition-all ${
                         step.done
                           ? "border-[#99f6e4] bg-[#f0fdfa] text-[#0f766e]"
                           : "border-slate-100 bg-slate-50/70 text-slate-400"
@@ -382,19 +387,62 @@ export default function Home() {
               </div>
 
               <form onSubmit={handleFormSubmit} className="space-y-4">
-                {/* 1. KELAS / RUANG */}
+                {/* 1. PILIH TINGKAT (XI / XII) */}
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Kelas / Ruang
+                    Tingkat Kelas
+                  </label>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {(["XI", "XII"] as const).map((t) => {
+                      const active = tingkat === t;
+                      return (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => {
+                            setTingkat(t);
+                            setK("");
+                            setSid("");
+                            setM((prev) => ({ ...prev, ruangKelas: "" }));
+                          }}
+                          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl border text-sm font-bold transition ${
+                            active
+                              ? "border-[#0d9488] bg-[#f0fdfa] text-[#0f766e] ring-2 ring-[#0d9488]/20"
+                              : "border-slate-200/90 bg-slate-50/70 text-slate-600 hover:border-slate-300 hover:bg-white"
+                          }`}
+                        >
+                          <span
+                            className={`flex h-6 w-7 items-center justify-center rounded-md text-xs font-extrabold ${
+                              active ? "bg-[#0d9488] text-white" : "bg-slate-200/80 text-slate-600"
+                            }`}
+                          >
+                            {t}
+                          </span>
+                          <span>Kelas {t}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 2. RUANG KELAS */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                    Ruang Kelas
                   </label>
                   <Combobox
                     options={kelasOptions}
                     value={manual ? m.ruangKelas : k}
+                    disabled={!tingkat}
                     onChange={(val) =>
                       manual ? setM({ ...m, ruangKelas: val }) : setK(val)
                     }
-                    placeholder="Pilih kelas Anda..."
-                    searchPlaceholder="Cari kelas (misal: XI-A, XII-B)..."
+                    placeholder={
+                      tingkat
+                        ? `Pilih ruang kelas ${tingkat}...`
+                        : "Pilih tingkat (XI / XII) terlebih dahulu"
+                    }
+                    searchPlaceholder={`Cari ruang (misal: ${tingkat || "XI"}-A, ${tingkat || "XI"}-B)...`}
                   />
                 </div>
 
