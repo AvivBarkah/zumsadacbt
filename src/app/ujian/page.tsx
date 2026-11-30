@@ -9,6 +9,41 @@ type Data = {
   serverNow?: number; mulai?: number; durasiMs?: number; toleransiMs?: number; minMs?: number;
   questions?: Q[]; answers?: Record<string, string>;
 };
+type WarnTipe = "KELUAR" | "SPLIT_SCREEN" | "KELUAR_FULLSCREEN" | "COPY_PASTE" | "TOMBOL_BACK";
+type WarnState = { tipe: WarnTipe; n: number; durasi?: number };
+
+const WARN_COPY: Record<WarnTipe, { tag: string; title: string; body: (durasi?: number) => string; btn: string }> = {
+  KELUAR: {
+    tag: "Pindah Aplikasi / Tab",
+    title: "Pindah Layar Terdeteksi",
+    body: (dur) => `Anda keluar dari layar ujian selama ${dur ?? 0} detik. Aktivitas ini dicatat.`,
+    btn: "Kembali ke Ujian",
+  },
+  SPLIT_SCREEN: {
+    tag: "Layar Terbagi",
+    title: "Split Screen Terdeteksi",
+    body: () => "Dilarang membuka layar terbagi saat ujian. Kembalikan ke layar penuh.",
+    btn: "Kembali ke Layar Penuh",
+  },
+  KELUAR_FULLSCREEN: {
+    tag: "Layar Penuh",
+    title: "Keluar dari Layar Penuh",
+    body: () => "Ujian wajib berjalan dalam mode layar penuh. Silakan aktifkan kembali.",
+    btn: "Masuk Layar Penuh",
+  },
+  COPY_PASTE: {
+    tag: "Salin / Tempel",
+    title: "Aksi Salin & Tempel Dilarang",
+    body: () => "Fitur salin, tempel, dan klik kanan dinonaktifkan selama ujian.",
+    btn: "Saya Mengerti",
+  },
+  TOMBOL_BACK: {
+    tag: "Navigasi",
+    title: "Tombol Kembali Dinonaktifkan",
+    body: () => "Gunakan tombol Sebelumnya / Berikutnya di layar untuk berpindah soal.",
+    btn: "Saya Mengerti",
+  },
+};
 
 function formatTimer(ms: number): string {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -29,7 +64,7 @@ export default function Ujian() {
   const [filterJenis, setFilterJenis] = useState<"ALL" | "PG" | "ISIAN">("ALL");
   const [showConfirm, setShowConfirm] = useState(false);
   const [now, setNow] = useState(0);
-  const [warn, setWarn] = useState<{ n: number; durasi: number } | null>(null);
+  const [warn, setWarn] = useState<WarnState | null>(null);
   const [fsPrompt, setFsPrompt] = useState(false);
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState<"" | "ok" | "err">("");
@@ -146,32 +181,91 @@ export default function Ujian() {
     if (d?.mulai) localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
   }, [ans, d?.mulai]);
 
-  // Deteksi keluar halaman / pindah aplikasi
+  // Deteksi anti-cheat (mode peringatan + catat log, tanpa kunci proktor)
   useEffect(() => {
     if (!d?.mulai) return;
     let leftAt: number | null = null;
-    const left = () => { if (leftAt === null) leftAt = Date.now(); };
-    const back = async () => {
-      if (leftAt === null || document.hidden) return;
-      const durasi = Math.round((Date.now() - leftAt) / 1000);
-      leftAt = null;
-      if (durasi < 1) return;
+    let everFs = !!document.fullscreenElement;
+    const lastSent: Record<string, number> = {};
+    const baseW = window.innerWidth;
+    const baseH = window.innerHeight;
+
+    const logViolation = async (tipe: WarnTipe, durasi?: number) => {
+      if (sent.current) return;
+      const nowMs = Date.now();
+      if (tipe !== "KELUAR" && nowMs - (lastSent[tipe] || 0) < 3000) return;
+      lastSent[tipe] = nowMs;
       const r = await fetch("/api/pelanggaran", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tipe: "KELUAR", durasi }),
+        body: JSON.stringify({ tipe, durasi }),
       });
       const j = await r.json().catch(() => ({}));
-      setWarn({ n: j.keluar || 1, durasi });
+      setWarn({ tipe, n: j.count || 1, durasi });
+    };
+
+    // 1. Pindah tab / minimize / pindah aplikasi
+    const left = () => { if (leftAt === null) leftAt = Date.now(); };
+    const back = () => {
+      if (leftAt === null || document.hidden) return;
+      const durasi = Math.round((Date.now() - leftAt) / 1000);
+      leftAt = null;
+      if (durasi >= 1) logViolation("KELUAR", durasi);
     };
     const vis = () => (document.hidden ? left() : back());
     document.addEventListener("visibilitychange", vis);
     window.addEventListener("blur", left);
     window.addEventListener("focus", back);
+
+    // 2. Blokir Copy, Cut, Paste, Klik Kanan
+    const blockCopy = (e: Event) => {
+      e.preventDefault();
+      logViolation("COPY_PASTE");
+    };
+    document.addEventListener("copy", blockCopy);
+    document.addEventListener("cut", blockCopy);
+    document.addEventListener("paste", blockCopy);
+    document.addEventListener("contextmenu", blockCopy);
+
+    // 3. Keluar dari Fullscreen
+    const onFsChange = () => {
+      if (document.fullscreenElement) {
+        everFs = true;
+      } else if (everFs && !sent.current) {
+        logViolation("KELUAR_FULLSCREEN");
+      }
+    };
+    document.addEventListener("fullscreenchange", onFsChange);
+
+    // 4. Deteksi Split Screen (abaikan saat mengetik di textarea/input agar keyboard HP tidak memicu)
+    const onResize = () => {
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      if (tag === "TEXTAREA" || tag === "INPUT") return;
+      if (window.innerWidth < baseW * 0.72 || window.innerHeight < baseH * 0.72) {
+        logViolation("SPLIT_SCREEN");
+      }
+    };
+    window.addEventListener("resize", onResize);
+
+    // 5. Cegah tombol Back HP/Browser
+    window.history.pushState({ cbtLock: true }, "", window.location.href);
+    const onPopState = () => {
+      window.history.pushState({ cbtLock: true }, "", window.location.href);
+      logViolation("TOMBOL_BACK");
+    };
+    window.addEventListener("popstate", onPopState);
+
     return () => {
       document.removeEventListener("visibilitychange", vis);
       window.removeEventListener("blur", left);
       window.removeEventListener("focus", back);
+      document.removeEventListener("copy", blockCopy);
+      document.removeEventListener("cut", blockCopy);
+      document.removeEventListener("paste", blockCopy);
+      document.removeEventListener("contextmenu", blockCopy);
+      document.removeEventListener("fullscreenchange", onFsChange);
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("popstate", onPopState);
     };
   }, [d?.mulai]);
 
@@ -702,74 +796,70 @@ export default function Ujian() {
         </div>
       )}
 
-      {/* Peringatan Pelanggaran Bertingkat (Selaras Design System) */}
-      {warn && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" />
-          <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
-            <div
-              className="px-6 py-5 text-white"
-              style={{
-                background:
-                  lvl === 1
-                    ? "linear-gradient(135deg, #b45309, #d97706)"
-                    : "linear-gradient(135deg, #9f1239, #e11d48)",
-              }}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-white/80">
-                    Pengawasan Sistem
-                  </p>
-                  <h2 className="mt-0.5 text-lg font-bold">Peringatan ke-{warn.n}</h2>
-                </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white">
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            <div className="p-6">
+      {/* Peringatan Pelanggaran Spesifik & Ringkas (Selaras Design System) */}
+      {warn && (() => {
+        const meta = WARN_COPY[warn.tipe];
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" />
+            <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
               <div
-                className={`rounded-2xl border p-3.5 text-xs leading-relaxed ${
-                  lvl === 1
-                    ? "border-[#fde68a] bg-[#fffbeb] text-[#92400e]"
-                    : "border-[#fecdd3] bg-[#fff1f2] text-[#9f1239]"
-                }`}
+                className="px-6 py-4 text-white"
+                style={{
+                  background:
+                    lvl === 1
+                      ? "linear-gradient(135deg, #b45309, #d97706)"
+                      : "linear-gradient(135deg, #9f1239, #e11d48)",
+                }}
               >
-                Sistem mendeteksi Anda meninggalkan halaman ujian selama{" "}
-                <b className="font-mono">{warn.durasi} detik</b>. Aktivitas ini telah dicatat
-                {lvl >= 2 ? (
-                  <>
-                    {" "}atas nama <b>{d.nama} ({d.kelas})</b>
-                  </>
-                ) : null}
-                .
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[10.5px] font-semibold uppercase tracking-widest text-white/85">
+                      {meta.tag} &bull; Peringatan ke-{warn.n}
+                    </p>
+                    <h2 className="mt-0.5 text-base font-bold">{meta.title}</h2>
+                  </div>
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white">
+                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
 
-              {lvl >= 3 && (
-                <p className="mt-3 text-center text-xs font-bold text-[#e11d48]">
-                  Tindakan ini akan dilaporkan kepada guru / pengawas ruangan.
-                </p>
-              )}
+              <div className="p-5">
+                <div
+                  className={`rounded-2xl border p-3.5 text-xs leading-relaxed ${
+                    lvl === 1
+                      ? "border-[#fde68a] bg-[#fffbeb] text-[#92400e]"
+                      : "border-[#fecdd3] bg-[#fff1f2] text-[#9f1239]"
+                  }`}
+                >
+                  {meta.body(warn.durasi)}
+                </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setWarn(null);
-                  enterFullscreen();
-                }}
-                className="mt-5 flex min-h-[46px] w-full items-center justify-center rounded-xl px-4 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99]"
-                style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
-              >
-                Saya Mengerti &amp; Kembali ke Ujian
-              </button>
+                {lvl >= 2 && (
+                  <p className="mt-2.5 text-center text-[11px] font-semibold text-[#64748b]">
+                    Tercatat atas nama <b className="text-[#0f172a]">{d.nama}</b> ({d.kelas})
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWarn(null);
+                    enterFullscreen();
+                  }}
+                  className="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99]"
+                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                >
+                  {meta.btn}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
