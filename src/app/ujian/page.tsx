@@ -30,6 +30,7 @@ export default function Ujian() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [now, setNow] = useState(0);
   const [warn, setWarn] = useState<{ n: number; durasi: number } | null>(null);
+  const [fsPrompt, setFsPrompt] = useState(false);
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState<"" | "ok" | "err">("");
   const touchStartX = useRef<number | null>(null);
@@ -38,6 +39,23 @@ export default function Ujian() {
   const ansRef = useRef(ans);
   const sent = useRef(false);
   ansRef.current = ans;
+
+  const enterFullscreen = useCallback(async () => {
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen && !document.fullscreenElement) {
+        await el.requestFullscreen();
+      }
+    } catch {}
+    setFsPrompt(false);
+  }, []);
+
+  useEffect(() => {
+    if (!d?.mulai) return;
+    const el = document.documentElement;
+    if (!el.requestFullscreen || document.fullscreenElement) return;
+    el.requestFullscreen().catch(() => setFsPrompt(true));
+  }, [d?.mulai]);
 
   useEffect(() => {
     const savedFont = Number(localStorage.getItem("cbt_font_size") || "16");
@@ -111,6 +129,9 @@ export default function Ujian() {
     } catch {}
     sessionStorage.removeItem("cbt_loaded");
     if (d?.mulai) localStorage.removeItem("cbt_ans_" + d.mulai);
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
     router.replace("/selesai");
   }, [d, router]);
 
@@ -644,23 +665,108 @@ export default function Ujian() {
         </div>
       )}
 
-      {/* Peringatan Pelanggaran Bertingkat */}
-      {warn && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className={`w-full max-w-sm rounded-[16px] p-6 text-center text-white shadow-2xl ${lvl === 1 ? "bg-[#d97706]" : lvl === 2 ? "bg-[#e11d48]" : "animate-pulse bg-red-700"}`}>
-            <div className="text-4xl">⚠️</div>
-            <h2 className="mt-2 text-lg font-bold">Peringatan ke-{warn.n}</h2>
-            <p className="mt-2 text-sm">
-              Sistem mendeteksi Anda meninggalkan halaman ujian selama {warn.durasi} detik. Aktivitas ini telah dicatat
-              {lvl >= 2 ? ` atas nama ${d.nama} (${d.kelas})` : ""}.
-            </p>
-            {lvl === 3 && <p className="mt-2 text-sm font-bold">Tindakan ini akan dilaporkan kepada guru/pengawas.</p>}
-            <button
-              className="mt-4 min-h-[42px] w-full rounded-full bg-white font-semibold text-[#0f172a] shadow"
-              onClick={() => setWarn(null)}
+      {/* Prompt Masuk Layar Penuh */}
+      {fsPrompt && !warn && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" />
+          <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
+            <div
+              className="px-6 py-5 text-white"
+              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
             >
-              Saya Mengerti
-            </button>
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
+                ASAS Ganjil 2026/2027
+              </p>
+              <h2 className="mt-0.5 text-lg font-bold">Mode Layar Penuh</h2>
+            </div>
+
+            <div className="p-6 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#ccfbf1] bg-[#f0fdfa] text-[#0f766e]">
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-[#64748b]">
+                Ujian akan dijalankan dalam mode <b className="text-[#0f172a]">layar penuh</b>. Dilarang berpindah tab atau membuka aplikasi lain selama ujian berlangsung.
+              </p>
+              <button
+                type="button"
+                onClick={enterFullscreen}
+                className="mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99]"
+                style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+              >
+                <span>Masuk Layar Penuh</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Peringatan Pelanggaran Bertingkat (Selaras Design System) */}
+      {warn && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" />
+          <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
+            <div
+              className="px-6 py-5 text-white"
+              style={{
+                background:
+                  lvl === 1
+                    ? "linear-gradient(135deg, #b45309, #d97706)"
+                    : "linear-gradient(135deg, #9f1239, #e11d48)",
+              }}
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-white/80">
+                    Pengawasan Sistem
+                  </p>
+                  <h2 className="mt-0.5 text-lg font-bold">Peringatan ke-{warn.n}</h2>
+                </div>
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white">
+                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6">
+              <div
+                className={`rounded-2xl border p-3.5 text-xs leading-relaxed ${
+                  lvl === 1
+                    ? "border-[#fde68a] bg-[#fffbeb] text-[#92400e]"
+                    : "border-[#fecdd3] bg-[#fff1f2] text-[#9f1239]"
+                }`}
+              >
+                Sistem mendeteksi Anda meninggalkan halaman ujian selama{" "}
+                <b className="font-mono">{warn.durasi} detik</b>. Aktivitas ini telah dicatat
+                {lvl >= 2 ? (
+                  <>
+                    {" "}atas nama <b>{d.nama} ({d.kelas})</b>
+                  </>
+                ) : null}
+                .
+              </div>
+
+              {lvl >= 3 && (
+                <p className="mt-3 text-center text-xs font-bold text-[#e11d48]">
+                  Tindakan ini akan dilaporkan kepada guru / pengawas ruangan.
+                </p>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setWarn(null);
+                  enterFullscreen();
+                }}
+                className="mt-5 flex min-h-[46px] w-full items-center justify-center rounded-xl px-4 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99]"
+                style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+              >
+                Saya Mengerti &amp; Kembali ke Ujian
+              </button>
+            </div>
           </div>
         </div>
       )}
