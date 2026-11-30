@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   CalendarDays,
   CheckCircle2,
   ChevronRight,
@@ -108,6 +109,12 @@ export default function UjianList() {
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
+  const [feedbackModal, setFeedbackModal] = useState<{
+    kind: "success" | "error";
+    title: string;
+    subtitle: string;
+    details?: { label: string; value: string }[];
+  } | null>(null);
   const [scheduleDraft, setScheduleDraft] = useState<
     Record<string, { mulaiAt: string; selesaiAt: string }>
   >({});
@@ -160,7 +167,7 @@ export default function UjianList() {
     [exams]
   );
 
-  async function patch(id: string, data: Partial<Exam>) {
+  async function patch(id: string, data: Partial<Exam>, opts?: { silent?: boolean }) {
     setError("");
     const r = await fetch(`/api/admin/exams/${id}`, {
       method: "PATCH",
@@ -169,14 +176,38 @@ export default function UjianList() {
     });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {
-      setError(d.error || "Perubahan belum dapat disimpan");
+      const msg = d.error || "Perubahan belum dapat disimpan";
+      setFeedbackModal({
+        kind: "error",
+        title: "Gagal Menyimpan",
+        subtitle: msg,
+      });
       await load(true);
-      return;
+      return false;
     }
-    setSaved("Perubahan tersimpan");
-    window.setTimeout(() => setSaved(""), 2000);
+    if (!opts?.silent) {
+      setSaved("Perubahan tersimpan");
+      window.setTimeout(() => setSaved(""), 2000);
+    }
     await load(true);
+    return true;
   }
+
+  const fmtJadwal = (val: string) => {
+    if (!val) return "Tidak dibatasi";
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return "Tidak dibatasi";
+    return (
+      d.toLocaleString("id-ID", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }) + " WIB"
+    );
+  };
 
   const upd = (id: string, key: keyof Exam, value: unknown) =>
     setExams((items) =>
@@ -194,13 +225,42 @@ export default function UjianList() {
     }));
   }
 
-  async function saveSchedule(id: string) {
-    const draft = scheduleDraft[id];
+  async function saveSchedule(exam: Exam) {
+    const draft = scheduleDraft[exam.id];
     if (!draft) return;
-    await patch(id, {
-      mulaiAt: draft.mulaiAt ? new Date(draft.mulaiAt).toISOString() : null,
-      selesaiAt: draft.selesaiAt ? new Date(draft.selesaiAt).toISOString() : null,
-    });
+    const ok = await patch(
+      exam.id,
+      {
+        mulaiAt: draft.mulaiAt ? new Date(draft.mulaiAt).toISOString() : null,
+        selesaiAt: draft.selesaiAt ? new Date(draft.selesaiAt).toISOString() : null,
+      },
+      { silent: true }
+    );
+    if (ok) {
+      setFeedbackModal({
+        kind: "success",
+        title: "Jadwal Pelaksanaan Disimpan",
+        subtitle: `Kelas ${exam.tingkat} — ${exam.judul}`,
+        details: [
+          { label: "Waktu Mulai", value: fmtJadwal(draft.mulaiAt) },
+          { label: "Waktu Selesai", value: fmtJadwal(draft.selesaiAt) },
+        ],
+      });
+    }
+  }
+
+  async function kosongkanJadwal(exam: Exam) {
+    const ok = await patch(exam.id, { mulaiAt: null, selesaiAt: null }, { silent: true });
+    if (ok) {
+      setFeedbackModal({
+        kind: "success",
+        title: "Jadwal Pelaksanaan Dikosongkan",
+        subtitle: `Kelas ${exam.tingkat} — ${exam.judul}`,
+        details: [
+          { label: "Status Akses", value: "Terbuka kapan saja selama ujian aktif" },
+        ],
+      });
+    }
   }
 
   async function createExam(e: React.FormEvent) {
@@ -297,17 +357,11 @@ export default function UjianList() {
         })}
       </div>
 
-      {/* Toast Feedback */}
-      {(saved || error) && (
-        <div
-          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-xs font-bold ${
-            error
-              ? "border-[#fecdd3] bg-[#fff1f2] text-[#e11d48]"
-              : "border-[#a7f3d0] bg-[#ecfdf5] text-[#059669]"
-          }`}
-        >
+      {/* Floating Toast (Auto-save ringan tanpa menggeser layout) */}
+      {saved && (
+        <div className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] px-4 py-2.5 text-xs font-bold text-[#059669] shadow-lg">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{error || saved}</span>
+          <span>{saved}</span>
         </div>
       )}
 
@@ -394,7 +448,7 @@ export default function UjianList() {
                         {hasSchedule && (
                           <button
                             type="button"
-                            onClick={() => patch(exam.id, { mulaiAt: null, selesaiAt: null })}
+                            onClick={() => kosongkanJadwal(exam)}
                             className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
                           >
                             Kosongkan
@@ -402,7 +456,7 @@ export default function UjianList() {
                         )}
                         <button
                           type="button"
-                          onClick={() => saveSchedule(exam.id)}
+                          onClick={() => saveSchedule(exam)}
                           className="inline-flex items-center gap-1 rounded-lg border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-1 text-[11px] font-bold text-[#0f766e] transition hover:bg-teal-100"
                         >
                           <Save className="h-3 w-3" /> Simpan Jadwal
@@ -638,6 +692,74 @@ export default function UjianList() {
               </div>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* MODAL KONFIRMASI JADWAL / STATUS */}
+      {feedbackModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+          onClick={() => setFeedbackModal(null)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="flex items-center justify-between px-6 py-4 text-white"
+              style={{
+                background:
+                  feedbackModal.kind === "error"
+                    ? "linear-gradient(135deg, #9f1239, #e11d48)"
+                    : "linear-gradient(135deg, #042f2e, #0d9488)",
+              }}
+            >
+              <div className="flex items-center gap-2.5">
+                {feedbackModal.kind === "error" ? (
+                  <AlertCircle className="h-5 w-5 text-rose-100" />
+                ) : (
+                  <CheckCircle2 className="h-5 w-5 text-teal-200" />
+                )}
+                <h2 className="text-base font-bold">{feedbackModal.title}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFeedbackModal(null)}
+                className="rounded-lg p-1 text-white/75 transition hover:bg-white/15 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              <p className="text-sm font-semibold text-[#0f172a]">{feedbackModal.subtitle}</p>
+
+              {feedbackModal.details && feedbackModal.details.length > 0 && (
+                <div className="mt-4 divide-y divide-dashed divide-slate-200 rounded-2xl border border-[#e2e8f0] bg-[#f8fafc] px-4 py-1 text-xs">
+                  {feedbackModal.details.map((item) => (
+                    <div key={item.label} className="flex items-center justify-between gap-3 py-2.5">
+                      <span className="text-[#64748b]">{item.label}</span>
+                      <span className="text-right font-bold text-[#0f766e]">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setFeedbackModal(null)}
+                className="mt-5 flex h-11 w-full items-center justify-center rounded-xl text-sm font-bold text-white shadow-md transition active:scale-[0.99]"
+                style={{
+                  background:
+                    feedbackModal.kind === "error"
+                      ? "linear-gradient(135deg, #e11d48, #be123c)"
+                      : "linear-gradient(135deg, #0d9488, #14b8a6)",
+                }}
+              >
+                Oke, Mengerti
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
