@@ -345,10 +345,10 @@ export default function Ujian() {
       <nav className="sticky top-0 z-30 flex h-[60px] items-center justify-center border-b border-[#e2e8f0] bg-white/95 px-4 shadow-[0_1px_8px_rgba(15,23,42,0.04)] backdrop-blur-md">
         <div className="w-full max-w-[820px] text-center leading-tight">
           <div className="truncate text-[15px] font-bold tracking-[-0.01em] text-[#0f172a]">
-            CBT SMKS NU 2
+            ASAS SMKS NU 2 KEDUNGPRING
           </div>
           <div className="truncate text-[11.5px] font-medium text-[#64748b]">
-            2026/2027 &bull; ASAS Ganjil
+            TP 2026/2027 - GANJIL
           </div>
         </div>
       </nav>

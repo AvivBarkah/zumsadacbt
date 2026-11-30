@@ -88,7 +88,7 @@ export default function Home() {
   const [kelas, setKelas] = useState<string[]>([]);
   const [exams, setExams] = useState<ExamInfo[]>([]);
   const [loadingInit, setLoadingInit] = useState(true);
-  const [tingkat, setTingkat] = useState<"" | "XI" | "XII">("");
+  const [tingkat, setTingkat] = useState<"XI" | "XII">("XI");
   const [k, setK] = useState("");
   const [siswa, setSiswa] = useState<Siswa[]>([]);
   const [loadingSiswa, setLoadingSiswa] = useState(false);
@@ -120,6 +120,18 @@ export default function Home() {
       .then((d) => setSiswa(d.siswa || []))
       .finally(() => setLoadingSiswa(false));
   }, [k]);
+
+  useEffect(() => {
+    if (!konfirm) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [konfirm]);
 
   const kelasOptions = useMemo(
     () =>
@@ -192,7 +204,7 @@ export default function Home() {
   }
 
   const inputBase =
-    "w-full rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 py-3 text-base sm:text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 transition-all duration-150 hover:border-slate-300 hover:bg-white focus:border-[#0d9488] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15";
+    "w-full rounded-xl border-2 border-[#0d9488]/50 bg-white px-3.5 h-[46px] text-base sm:text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 transition-all duration-150 hover:border-[#0d9488]/80 focus:border-[#0d9488] focus:outline-none focus:ring-4 focus:ring-[#0d9488]/20";
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-[#0f172a] lg:grid lg:grid-cols-12">
@@ -352,47 +364,59 @@ export default function Home() {
                       Identitas Peserta Ujian
                     </h2>
                     <p className="text-xs text-[#64748b]">
-                      Pilih kelas dan nama Anda, lalu masukkan nomor peserta
+                      Lengkapi 4 langkah di bawah untuk memulai ujian
                     </p>
                   </div>
                 </div>
 
-                {/* Progress Stepper 4 Langkah */}
-                <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {[
-                    { num: 1, label: "Tingkat", done: step0Done },
-                    { num: 2, label: "Ruang", done: step1Done },
-                    { num: 3, label: "Nama", done: step2Done },
-                    { num: 4, label: "No. Peserta", done: step3Done },
-                  ].map((step) => (
+                {/* Progress Stepper Kompak */}
+                <div className="mt-5 overflow-hidden rounded-xl border border-[#0d9488]/25 bg-[#f0fdfa]/60">
+                  <div className="flex items-center justify-between px-3 py-2.5">
+                    {[
+                      { num: 1, label: "Tingkat", done: step0Done },
+                      { num: 2, label: "Ruang", done: step1Done },
+                      { num: 3, label: "Nama", done: step2Done },
+                      { num: 4, label: "Peserta", done: step3Done },
+                    ].map((step) => (
+                      <div key={step.num} className="flex items-center gap-1.5">
+                        <span
+                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
+                            step.done
+                              ? "bg-[#0d9488] text-white"
+                              : "border border-[#0d9488]/35 bg-white text-[#0f766e]"
+                          }`}
+                        >
+                          {step.done ? "✓" : step.num}
+                        </span>
+                        <span
+                          className={`text-xs font-semibold ${
+                            step.done ? "text-[#0f766e]" : "text-slate-600"
+                          }`}
+                        >
+                          {step.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="h-1 w-full bg-[#0d9488]/15">
                     <div
-                      key={step.num}
-                      className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-2 transition-all ${
-                        step.done
-                          ? "border-[#99f6e4] bg-[#f0fdfa] text-[#0f766e]"
-                          : "border-slate-100 bg-slate-50/70 text-slate-400"
-                      }`}
-                    >
-                      <span
-                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${
-                          step.done ? "bg-[#0d9488] text-white" : "bg-slate-200 text-slate-600"
-                        }`}
-                      >
-                        {step.done ? "✓" : step.num}
-                      </span>
-                      <span className="truncate text-[11px] font-semibold">{step.label}</span>
-                    </div>
-                  ))}
+                      className="h-full transition-all duration-300"
+                      style={{
+                        width: `${([step0Done, step1Done, step2Done, step3Done].filter(Boolean).length / 4) * 100}%`,
+                        background: "linear-gradient(90deg, #0d9488, #14b8a6)",
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
 
               <form onSubmit={handleFormSubmit} className="space-y-4">
-                {/* 1. PILIH TINGKAT (XI / XII) */}
+                {/* 1. PILIH TINGKAT (XI / XII) — Segmented Control */}
                 <div>
                   <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
                     Tingkat Kelas
                   </label>
-                  <div className="grid grid-cols-2 gap-2.5">
+                  <div className="grid h-[46px] grid-cols-2 gap-1 rounded-xl border border-[#0d9488]/40 bg-[#f0fdfa] p-1">
                     {(["XI", "XII"] as const).map((t) => {
                       const active = tingkat === t;
                       return (
@@ -405,15 +429,20 @@ export default function Home() {
                             setSid("");
                             setM((prev) => ({ ...prev, ruangKelas: "" }));
                           }}
-                          className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl border text-sm font-bold transition ${
+                          className={`flex h-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-2 text-xs font-bold whitespace-nowrap transition-all select-none ${
                             active
-                              ? "border-[#0d9488] bg-[#f0fdfa] text-[#0f766e] ring-2 ring-[#0d9488]/20"
-                              : "border-slate-200/90 bg-slate-50/70 text-slate-600 hover:border-slate-300 hover:bg-white"
+                              ? "border-[#0d9488] text-white shadow-sm"
+                              : "border-transparent bg-transparent text-[#0f766e] hover:bg-white/70"
                           }`}
+                          style={
+                            active
+                              ? { background: "linear-gradient(135deg, #0d9488, #14b8a6)" }
+                              : undefined
+                          }
                         >
                           <span
-                            className={`flex h-6 w-7 items-center justify-center rounded-md text-xs font-extrabold ${
-                              active ? "bg-[#0d9488] text-white" : "bg-slate-200/80 text-slate-600"
+                            className={`flex h-5 w-6 items-center justify-center rounded-md text-[11px] font-extrabold ${
+                              active ? "bg-white/20 text-white" : "bg-white text-[#0f766e]"
                             }`}
                           >
                             {t}
@@ -439,28 +468,19 @@ export default function Home() {
                     }
                     placeholder={
                       tingkat
-                        ? `Pilih ruang kelas ${tingkat}...`
-                        : "Pilih tingkat (XI / XII) terlebih dahulu"
+                        ? `Pilih ruang ${tingkat}...`
+                        : "Pilih tingkat dulu"
                     }
-                    searchPlaceholder={`Cari ruang (misal: ${tingkat || "XI"}-A, ${tingkat || "XI"}-B)...`}
+                    searchPlaceholder={`Cari ruang (${tingkat || "XI"}-A, ${tingkat || "XI"}-B)...`}
                   />
                 </div>
 
-                {/* 2. NAMA LENGKAP ATAU INPUT MANUAL */}
+                {/* 3. NAMA LENGKAP ATAU INPUT MANUAL */}
                 {!manual ? (
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <label className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                        Nama Lengkap
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => setManual(true)}
-                        className="rounded-lg px-2 py-0.5 text-xs font-semibold text-[#0d9488] transition hover:bg-[#f0fdfa]"
-                      >
-                        Nama tidak ada?
-                      </button>
-                    </div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Nama Lengkap
+                    </label>
 
                     <Combobox
                       options={siswaOptions}
@@ -469,14 +489,31 @@ export default function Home() {
                       disabled={!k || loadingSiswa}
                       placeholder={
                         !k
-                          ? "Pilih kelas terlebih dahulu"
+                          ? "Pilih ruang dulu"
                           : loadingSiswa
-                          ? "Memuat daftar siswa..."
-                          : "Cari atau pilih nama Anda..."
+                          ? "Memuat siswa..."
+                          : "Cari / pilih nama..."
                       }
-                      searchPlaceholder="Ketik nama atau no. absen..."
-                      emptyText="Nama tidak ditemukan di kelas ini"
+                      searchPlaceholder="Ketik nama atau absen..."
+                      emptyText="Nama tidak ditemukan di ruang ini"
+                      footerAction={{
+                        label: "Nama belum terdaftar? Daftar manual",
+                        onClick: () => setManual(true),
+                      }}
                     />
+
+                    <div className="mt-2.5 flex flex-col items-center gap-2 rounded-xl border-2 border-[#0d9488]/50 bg-[#f0fdfa]/60 p-3 text-center">
+                      <p className="text-center text-xs font-medium leading-snug text-slate-800">
+                        Nama Anda belum ada di daftar? Klik tombol di bawah untuk mengisi data sendiri.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setManual(true)}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0d9488] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e]"
+                      >
+                        <span>+ Daftar Manual</span>
+                      </button>
+                    </div>
 
                     {/* Kartu Identitas Siswa Terpilih */}
                     {pilih && (
@@ -579,7 +616,7 @@ export default function Home() {
                       className={`${inputBase} pl-10 font-mono tracking-wider`}
                       value={nomor}
                       onChange={(e) => setNomor(e.target.value)}
-                      placeholder="Masukkan nomor sesuai kartu ujian"
+                      placeholder="Ketik nomor peserta"
                     />
                   </div>
                 </div>
@@ -624,9 +661,7 @@ export default function Home() {
             <svg className="h-4 w-4 shrink-0 text-[#0d9488]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
-            <span>
-              Perpindahan aplikasi atau halaman selama ujian akan tercatat otomatis oleh sistem.
-            </span>
+            <span>Pindah tab atau aplikasi tercatat otomatis.</span>
           </div>
         </div>
       </main>
@@ -635,12 +670,12 @@ export default function Home() {
       {konfirm && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
           <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
             onClick={() => !busy && setKonfirm(false)}
           />
-          <div className="relative w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+          <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
             <div
-              className="px-6 py-5 text-white"
+              className="shrink-0 px-6 py-5 text-white"
               style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
             >
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
@@ -659,7 +694,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="p-6">
+            <div className="overflow-y-auto overscroll-contain p-6">
               <div className="divide-y divide-dashed divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-1 text-sm">
                 <div className="flex items-center justify-between gap-3 py-3">
                   <span className="text-xs text-slate-500">Nama Peserta</span>
@@ -687,25 +722,39 @@ export default function Home() {
                 </div>
               </div>
 
-              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-xs font-medium text-slate-700">
+              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-xs font-medium text-slate-700 transition hover:border-slate-300">
                 <input
                   type="checkbox"
                   checked={acknowledged}
                   onChange={(e) => setAcknowledged(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#0d9488]"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#0d9488]"
                 />
                 <span>
                   Saya memastikan bahwa nama, kelas, nomor absen, jurusan, dan nomor peserta di atas benar-benar milik saya sendiri.
                 </span>
               </label>
 
-              <div className="mt-4 flex items-center gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
-                <svg className="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span>
-                  Waktu ujian langsung berjalan setelah Anda menekan <b>Ya, Mulai</b>.
-                </span>
+              <div className="mt-3.5 rounded-xl border border-amber-200/80 bg-amber-50 px-3.5 py-3 text-xs text-amber-900">
+                <div className="flex items-center gap-2 font-semibold text-amber-950">
+                  <svg className="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span>Peraturan Ujian</span>
+                </div>
+                <ul className="mt-2 space-y-1 pl-1 text-amber-900/90">
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                    <span>Dilarang pindah tab/aplikasi atau <i>split screen</i> (tercatat otomatis).</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                    <span>Tetap dalam mode layar penuh; dilarang salin/tempel dan tombol kembali.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                    <span>Waktu ujian langsung berjalan setelah Anda menekan <b>Mulai</b>.</span>
+                  </li>
+                </ul>
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-3">
@@ -727,7 +776,7 @@ export default function Home() {
                   {busy && (
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                   )}
-                  <span>{busy ? "Memuat..." : "Ya, Mulai"}</span>
+                  <span>{busy ? "Memuat..." : "Mulai"}</span>
                 </button>
               </div>
             </div>

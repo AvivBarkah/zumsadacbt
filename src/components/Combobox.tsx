@@ -16,6 +16,7 @@ type Props = {
   searchPlaceholder?: string;
   disabled?: boolean;
   emptyText?: string;
+  footerAction?: { label: string; onClick: () => void };
 };
 
 export default function Combobox({
@@ -26,6 +27,7 @@ export default function Combobox({
   searchPlaceholder = "Ketik untuk mencari...",
   disabled = false,
   emptyText = "Data tidak ditemukan",
+  footerAction,
 }: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -94,12 +96,12 @@ export default function Combobox({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setOpen((o) => !o)}
-        className={`flex min-h-[46px] w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-left text-base transition ${
+        className={`flex h-[46px] w-full items-center justify-between gap-2 rounded-xl border-2 px-3.5 text-left text-sm transition ${
           disabled
-            ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-400"
+            ? "cursor-not-allowed border-[#0d9488]/30 bg-[#f0fdfa]/50 text-slate-500"
             : open
-            ? "border-teal-600 ring-2 ring-teal-600/20"
-            : "border-slate-300 hover:border-slate-400"
+            ? "border-[#0d9488] bg-white ring-4 ring-[#0d9488]/20"
+            : "border-[#0d9488]/50 bg-white hover:border-[#0d9488]/80"
         }`}
       >
         <div className="flex min-w-0 items-center gap-2">
@@ -237,6 +239,21 @@ export default function Combobox({
               })
             )}
           </ul>
+
+          {footerAction && (
+            <div className="border-t border-slate-100 bg-[#f0fdfa]/60 p-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  footerAction.onClick();
+                }}
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-[#0f766e] transition hover:bg-[#f0fdfa]"
+              >
+                <span>+ {footerAction.label}</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
