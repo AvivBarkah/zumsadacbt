@@ -22,6 +22,9 @@ const Patch = z.object({
   minMenit: z.coerce.number().int().min(0).max(600).optional(),
   acakSoal: z.boolean().optional(),
   acakOpsi: z.boolean().optional(),
+  antiCheat: z
+    .array(z.enum(["KELUAR", "SPLIT_SCREEN", "KELUAR_FULLSCREEN", "COPY_PASTE", "TOMBOL_BACK"]))
+    .optional(),
   isActive: z.boolean().optional(),
   mulaiAt: z.string().nullable().optional(),
   selesaiAt: z.string().nullable().optional(),

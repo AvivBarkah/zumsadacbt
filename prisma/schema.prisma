@@ -39,6 +39,7 @@ model Exam {
   minMenit       Int          @default(30)
   acakSoal       Boolean      @default(true)
   acakOpsi       Boolean      @default(true)
+  antiCheat      String[]     @default(["KELUAR", "SPLIT_SCREEN", "KELUAR_FULLSCREEN", "COPY_PASTE", "TOMBOL_BACK"])
   isActive       Boolean      @default(false)
   mulaiAt        DateTime?
   selesaiAt      DateTime?

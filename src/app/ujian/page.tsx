@@ -7,6 +7,7 @@ type Q = { id: string; no: number; tipe: string; teks: string; opsi: { key: stri
 type Data = {
   nama: string; kelas: string; judul: string; selesai: boolean;
   serverNow?: number; mulai?: number; durasiMs?: number; toleransiMs?: number; minMs?: number;
+  antiCheat?: WarnTipe[];
   questions?: Q[]; answers?: Record<string, string>;
 };
 type WarnTipe = "KELUAR" | "SPLIT_SCREEN" | "KELUAR_FULLSCREEN" | "COPY_PASTE" | "TOMBOL_BACK";
@@ -92,10 +93,12 @@ export default function Ujian() {
 
   useEffect(() => {
     if (!d?.mulai) return;
+    const allowFs = (d.antiCheat ?? ["KELUAR_FULLSCREEN"]).includes("KELUAR_FULLSCREEN");
+    if (!allowFs) return;
     const el = document.documentElement;
     if (!el.requestFullscreen || document.fullscreenElement) return;
     el.requestFullscreen().catch(() => setFsPrompt(true));
-  }, [d?.mulai]);
+  }, [d?.mulai, d?.antiCheat]);
 
   useEffect(() => {
     const savedFont = Number(localStorage.getItem("cbt_font_size") || "16");
@@ -213,9 +216,14 @@ export default function Ujian() {
     if (d?.mulai) localStorage.setItem("cbt_ragu_" + d.mulai, JSON.stringify(ragu));
   }, [ragu, d?.mulai]);
 
-  // Deteksi anti-cheat (mode peringatan + catat log, tanpa kunci proktor)
+  // Deteksi anti-cheat (mode peringatan + catat log, sesuai pengaturan ujian di admin)
   useEffect(() => {
     if (!d?.mulai) return;
+    const ac = new Set<WarnTipe>(
+      d.antiCheat ?? ["KELUAR", "SPLIT_SCREEN", "KELUAR_FULLSCREEN", "COPY_PASTE", "TOMBOL_BACK"]
+    );
+    if (ac.size === 0) return;
+
     let leftAt: number | null = null;
     let everFs = !!document.fullscreenElement;
     const lastSent: Record<string, number> = {};
@@ -223,7 +231,7 @@ export default function Ujian() {
     const baseH = window.innerHeight;
 
     const logViolation = async (tipe: WarnTipe, durasi?: number) => {
-      if (sent.current) return;
+      if (sent.current || !ac.has(tipe)) return;
       const nowMs = Date.now();
       if (tipe !== "KELUAR" && nowMs - (lastSent[tipe] || 0) < 3000) return;
       lastSent[tipe] = nowMs;
@@ -236,70 +244,87 @@ export default function Ujian() {
       setWarn({ tipe, n: j.count || 1, durasi });
     };
 
+    const cleanups: Array<() => void> = [];
+
     // 1. Pindah tab / minimize / pindah aplikasi
-    const left = () => { if (leftAt === null) leftAt = Date.now(); };
-    const back = () => {
-      if (leftAt === null || document.hidden) return;
-      const durasi = Math.round((Date.now() - leftAt) / 1000);
-      leftAt = null;
-      if (durasi >= 1) logViolation("KELUAR", durasi);
-    };
-    const vis = () => (document.hidden ? left() : back());
-    document.addEventListener("visibilitychange", vis);
-    window.addEventListener("blur", left);
-    window.addEventListener("focus", back);
+    if (ac.has("KELUAR")) {
+      const left = () => { if (leftAt === null) leftAt = Date.now(); };
+      const back = () => {
+        if (leftAt === null || document.hidden) return;
+        const durasi = Math.round((Date.now() - leftAt) / 1000);
+        leftAt = null;
+        if (durasi >= 1) logViolation("KELUAR", durasi);
+      };
+      const vis = () => (document.hidden ? left() : back());
+      document.addEventListener("visibilitychange", vis);
+      window.addEventListener("blur", left);
+      window.addEventListener("focus", back);
+      cleanups.push(() => {
+        document.removeEventListener("visibilitychange", vis);
+        window.removeEventListener("blur", left);
+        window.removeEventListener("focus", back);
+      });
+    }
 
     // 2. Blokir Copy, Cut, Paste, Klik Kanan
-    const blockCopy = (e: Event) => {
-      e.preventDefault();
-      logViolation("COPY_PASTE");
-    };
-    document.addEventListener("copy", blockCopy);
-    document.addEventListener("cut", blockCopy);
-    document.addEventListener("paste", blockCopy);
-    document.addEventListener("contextmenu", blockCopy);
+    if (ac.has("COPY_PASTE")) {
+      const blockCopy = (e: Event) => {
+        e.preventDefault();
+        logViolation("COPY_PASTE");
+      };
+      document.addEventListener("copy", blockCopy);
+      document.addEventListener("cut", blockCopy);
+      document.addEventListener("paste", blockCopy);
+      document.addEventListener("contextmenu", blockCopy);
+      cleanups.push(() => {
+        document.removeEventListener("copy", blockCopy);
+        document.removeEventListener("cut", blockCopy);
+        document.removeEventListener("paste", blockCopy);
+        document.removeEventListener("contextmenu", blockCopy);
+      });
+    }
 
     // 3. Keluar dari Fullscreen
-    const onFsChange = () => {
-      if (document.fullscreenElement) {
-        everFs = true;
-      } else if (everFs && !sent.current) {
-        logViolation("KELUAR_FULLSCREEN");
-      }
-    };
-    document.addEventListener("fullscreenchange", onFsChange);
+    if (ac.has("KELUAR_FULLSCREEN")) {
+      const onFsChange = () => {
+        if (document.fullscreenElement) {
+          everFs = true;
+        } else if (everFs && !sent.current) {
+          logViolation("KELUAR_FULLSCREEN");
+        }
+      };
+      document.addEventListener("fullscreenchange", onFsChange);
+      cleanups.push(() => document.removeEventListener("fullscreenchange", onFsChange));
+    }
 
     // 4. Deteksi Split Screen (abaikan saat mengetik di textarea/input agar keyboard HP tidak memicu)
-    const onResize = () => {
-      const tag = (document.activeElement as HTMLElement | null)?.tagName;
-      if (tag === "TEXTAREA" || tag === "INPUT") return;
-      if (window.innerWidth < baseW * 0.72 || window.innerHeight < baseH * 0.72) {
-        logViolation("SPLIT_SCREEN");
-      }
-    };
-    window.addEventListener("resize", onResize);
+    if (ac.has("SPLIT_SCREEN")) {
+      const onResize = () => {
+        const tag = (document.activeElement as HTMLElement | null)?.tagName;
+        if (tag === "TEXTAREA" || tag === "INPUT") return;
+        if (window.innerWidth < baseW * 0.72 || window.innerHeight < baseH * 0.72) {
+          logViolation("SPLIT_SCREEN");
+        }
+      };
+      window.addEventListener("resize", onResize);
+      cleanups.push(() => window.removeEventListener("resize", onResize));
+    }
 
     // 5. Cegah tombol Back HP/Browser
-    window.history.pushState({ cbtLock: true }, "", window.location.href);
-    const onPopState = () => {
+    if (ac.has("TOMBOL_BACK")) {
       window.history.pushState({ cbtLock: true }, "", window.location.href);
-      logViolation("TOMBOL_BACK");
-    };
-    window.addEventListener("popstate", onPopState);
+      const onPopState = () => {
+        window.history.pushState({ cbtLock: true }, "", window.location.href);
+        logViolation("TOMBOL_BACK");
+      };
+      window.addEventListener("popstate", onPopState);
+      cleanups.push(() => window.removeEventListener("popstate", onPopState));
+    }
 
     return () => {
-      document.removeEventListener("visibilitychange", vis);
-      window.removeEventListener("blur", left);
-      window.removeEventListener("focus", back);
-      document.removeEventListener("copy", blockCopy);
-      document.removeEventListener("cut", blockCopy);
-      document.removeEventListener("paste", blockCopy);
-      document.removeEventListener("contextmenu", blockCopy);
-      document.removeEventListener("fullscreenchange", onFsChange);
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("popstate", onPopState);
+      cleanups.forEach((fn) => fn());
     };
-  }, [d?.mulai]);
+  }, [d?.mulai, d?.antiCheat]);
 
   const endMain = d?.mulai ? d.mulai + (d.durasiMs || 0) : 0;
   const endAll = endMain + (d?.toleransiMs || 0);

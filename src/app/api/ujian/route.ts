@@ -54,6 +54,7 @@ export async function GET() {
     durasiMs: exam.durasiMenit * 60000,
     toleransiMs: exam.toleransiMenit * 60000,
     minMs: exam.minMenit * 60000,
+    antiCheat: exam.antiCheat,
     questions,
     answers: Object.fromEntries(ans.map((a) => [a.questionId, a.jawaban])),
   });

@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Save,
+  ShieldCheck,
   Shuffle,
   Users,
   X,
@@ -20,6 +21,14 @@ import {
 
 const HOURS_24 = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
 const MINUTES_60 = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
+
+const ANTI_CHEAT_OPTIONS = [
+  { key: "KELUAR", label: "Pindah Tab / Aplikasi" },
+  { key: "SPLIT_SCREEN", label: "Layar Terbagi" },
+  { key: "KELUAR_FULLSCREEN", label: "Mode Layar Penuh" },
+  { key: "COPY_PASTE", label: "Blokir Salin / Tempel" },
+  { key: "TOMBOL_BACK", label: "Blokir Tombol Kembali" },
+] as const;
 
 /** Input tanggal + jam 24 jam (HH:mm) yang selalu konsisten tanpa format AM/PM. */
 function DateTime24Input({
@@ -91,6 +100,7 @@ type Exam = {
   minMenit: number;
   acakSoal: boolean;
   acakOpsi: boolean;
+  antiCheat: string[];
   isActive: boolean;
   mulaiAt: string | null;
   selesaiAt: string | null;
@@ -529,6 +539,66 @@ export default function UjianList() {
                           </div>
                         </label>
                       ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pengawasan Anti-Cheat (Per Kasus) */}
+                <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                  <div className="rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
+                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                        <ShieldCheck className="h-4 w-4" /> Pengawasan Anti-Cheat
+                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const allKeys = ANTI_CHEAT_OPTIONS.map((o) => o.key);
+                            const allOn = allKeys.every((k) => exam.antiCheat?.includes(k));
+                            const next = allOn ? [] : allKeys;
+                            upd(exam.id, "antiCheat", next);
+                            patch(exam.id, { antiCheat: next });
+                          }}
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100"
+                        >
+                          {ANTI_CHEAT_OPTIONS.every((o) => exam.antiCheat?.includes(o.key))
+                            ? "Matikan Semua"
+                            : "Aktifkan Semua"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {ANTI_CHEAT_OPTIONS.map((opt) => {
+                        const active = exam.antiCheat?.includes(opt.key) ?? true;
+                        return (
+                          <button
+                            key={opt.key}
+                            type="button"
+                            onClick={() => {
+                              const current = exam.antiCheat || [];
+                              const next = active
+                                ? current.filter((k) => k !== opt.key)
+                                : [...current, opt.key];
+                              upd(exam.id, "antiCheat", next);
+                              patch(exam.id, { antiCheat: next });
+                            }}
+                            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                              active
+                                ? "border-[#0d9488]/60 bg-[#f0fdfa] text-[#0f766e]"
+                                : "border-[#e2e8f0] bg-white text-slate-400 hover:text-slate-600"
+                            }`}
+                          >
+                            <span
+                              className={`h-2 w-2 rounded-full ${
+                                active ? "bg-[#0d9488]" : "bg-slate-300"
+                              }`}
+                            />
+                            <span>{opt.label}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>

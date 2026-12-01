@@ -18,6 +18,9 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const tipe = ALLOWED.has(b.tipe) ? String(b.tipe) : null;
   if (!tipe) return Response.json({ error: "tipe tidak valid" }, { status: 400 });
+  if (!s.exam.antiCheat.includes(tipe)) {
+    return Response.json({ ok: true, ignored: true });
+  }
 
   const durasi = Math.max(0, Math.min(Number(b.durasi) || 0, 86400));
   const detailMap: Record<string, string> = {
