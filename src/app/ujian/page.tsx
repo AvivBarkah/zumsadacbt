@@ -58,6 +58,8 @@ export default function Ujian() {
   const router = useRouter();
   const [d, setD] = useState<Data | null>(null);
   const [ans, setAns] = useState<Record<string, string>>({});
+  const [ragu, setRagu] = useState<Record<string, boolean>>({});
+  const [reviewChecked, setReviewChecked] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [fontSize, setFontSize] = useState(16);
   const [showModal, setShowModal] = useState(false);
@@ -115,7 +117,9 @@ export default function Ujian() {
       if (j.selesai) return setD(j);
       offset.current = (j.serverNow || Date.now()) - Date.now();
       const local = JSON.parse(localStorage.getItem("cbt_ans_" + j.mulai) || "{}");
+      const localRagu = JSON.parse(localStorage.getItem("cbt_ragu_" + j.mulai) || "{}");
       setAns({ ...local, ...(j.answers || {}) });
+      setRagu(localRagu);
       setNow(Date.now() + offset.current);
       setD(j);
       if (sessionStorage.getItem("cbt_loaded")) {
@@ -184,7 +188,10 @@ export default function Ujian() {
       }
     } catch {}
     sessionStorage.removeItem("cbt_loaded");
-    if (d?.mulai) localStorage.removeItem("cbt_ans_" + d.mulai);
+    if (d?.mulai) {
+      localStorage.removeItem("cbt_ans_" + d.mulai);
+      localStorage.removeItem("cbt_ragu_" + d.mulai);
+    }
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
@@ -201,6 +208,10 @@ export default function Ujian() {
   useEffect(() => {
     if (d?.mulai) localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
   }, [ans, d?.mulai]);
+
+  useEffect(() => {
+    if (d?.mulai) localStorage.setItem("cbt_ragu_" + d.mulai, JSON.stringify(ragu));
+  }, [ragu, d?.mulai]);
 
   // Deteksi anti-cheat (mode peringatan + catat log, tanpa kunci proktor)
   useEffect(() => {
@@ -322,6 +333,10 @@ export default function Ujian() {
     () => qs.filter((q) => (ans[q.id] || "").trim().length > 0).length,
     [ans, qs]
   );
+  const raguCount = useMemo(
+    () => qs.filter((q) => Boolean(ragu[q.id])).length,
+    [ragu, qs]
+  );
   const pgCount = useMemo(() => qs.filter((q) => q.tipe === "PG").length, [qs]);
   const isianCount = totalSoal - pgCount;
   const progressPercent = totalSoal ? Math.min(100, Math.round((terjawabCount / totalSoal) * 100)) : 0;
@@ -337,6 +352,10 @@ export default function Ujian() {
     dirtyIds.current.add(id);
     setSaving("");
     setAns((prev) => ({ ...prev, [id]: val }));
+  };
+
+  const toggleRagu = (id: string) => {
+    setRagu((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -498,7 +517,30 @@ export default function Ujian() {
 
           {/* Exam Body (.cbt-exam-body) */}
           {soal ? (
-            <div className="p-5 pb-6 md:px-8 md:pb-8 md:pt-7" style={{ fontSize: `${fontSize}px` }}>
+            <div className="p-5 pb-6 md:px-8 md:pb-8 md:pt-6" style={{ fontSize: `${fontSize}px` }}>
+              {/* Bar Jenis Soal & Ragu-ragu */}
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                  {soal.tipe === "PG" ? "Pilihan Ganda" : "Uraian / Isian"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => toggleRagu(soal.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition active:scale-95 ${
+                    ragu[soal.id]
+                      ? "border-amber-400 bg-amber-100 text-amber-900 shadow-xs"
+                      : "border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-300 hover:bg-amber-50/70"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      ragu[soal.id] ? "bg-amber-500" : "bg-slate-400"
+                    }`}
+                  />
+                  <span>Ragu-ragu</span>
+                </button>
+              </div>
+
               {/* Question Text (.cbt-question-text) */}
               <div className="mb-6 border-b border-[#f1f5f9] pb-5 leading-[1.7] text-[#0f172a]">
                 <Teks>{soal.teks}</Teks>
@@ -608,7 +650,7 @@ export default function Ujian() {
           ) : canSend ? (
             <button
               type="button"
-              onClick={() => { setMsg(""); setShowConfirm(true); }}
+              onClick={() => { setMsg(""); setReviewChecked(false); setShowConfirm(true); }}
               className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(5,150,105,0.3)] transition active:scale-95"
               style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
             >
@@ -695,6 +737,7 @@ export default function Ujian() {
                   const active = idx === currentIdx;
                   const val = (ans[item.id] || "").trim();
                   const done = val.length > 0;
+                  const isRagu = Boolean(ragu[item.id]);
                   return (
                     <button
                       key={item.id}
@@ -706,16 +749,24 @@ export default function Ujian() {
                       className={`relative flex h-[48px] items-center justify-center rounded-[10px] border text-[14px] font-bold transition active:scale-95 ${
                         active
                           ? "border-[#0d9488] bg-[#0d9488] text-white ring-2 ring-[#0d9488]/30 ring-offset-1"
+                          : isRagu
+                          ? "border-amber-400 bg-amber-50 text-amber-900"
                           : done
                           ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
                           : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f8fafc]"
                       }`}
                     >
                       <span>{item.no}</span>
-                      {done && (
-                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
-                          ✓
+                      {isRagu ? (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-white shadow-sm">
+                          ?
                         </span>
+                      ) : (
+                        done && (
+                          <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
+                            ✓
+                          </span>
+                        )
                       )}
                     </button>
                   );
@@ -724,12 +775,15 @@ export default function Ujian() {
             </div>
 
             {/* Legend (.cbt-modal-legend) */}
-            <div className="flex items-center justify-center gap-5 border-t border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-xs font-medium text-[#475569]">
+            <div className="flex flex-wrap items-center justify-center gap-4 border-t border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-xs font-medium text-[#475569]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] bg-[#0d9488]" /> Aktif
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#10b981] bg-[#ecfdf5]" /> Terjawab
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[4px] border border-amber-400 bg-amber-50" /> Ragu
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#cbd5e1] bg-white" /> Belum
@@ -748,7 +802,7 @@ export default function Ujian() {
               {canSend && (
                 <button
                   type="button"
-                  onClick={() => { setShowModal(false); setMsg(""); setShowConfirm(true); }}
+                  onClick={() => { setShowModal(false); setMsg(""); setReviewChecked(false); setShowConfirm(true); }}
                   className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-full text-[13.5px] font-semibold text-white"
                   style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
                 >
@@ -760,43 +814,137 @@ export default function Ujian() {
         </div>
       )}
 
-      {/* Konfirmasi Selesai */}
+      {/* Modal Review Jawaban & Konfirmasi Selesai */}
       {showConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
           <div
-            className="fixed inset-0 bg-[#0f172a]/50 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#0f172a]/55 backdrop-blur-xs"
             onClick={() => !sending && setShowConfirm(false)}
           />
-          <div className="relative w-full max-w-xs rounded-[16px] bg-white p-6 text-center shadow-2xl">
-            <h3 className="text-base font-bold text-[#0f172a]">Selesaikan Ujian?</h3>
-            <p className="mt-1.5 text-xs text-[#64748b]">
-              Terjawab <strong>{terjawabCount}</strong> dari <strong>{totalSoal}</strong> soal.
-            </p>
-            {terjawabCount < totalSoal && (
-              <div className="mt-3 rounded-[10px] border border-[#fde68a] bg-[#fffbeb] p-2.5 text-xs text-[#92400e]">
-                Masih ada <strong>{totalSoal - terjawabCount} soal</strong> belum dijawab.
+          <div className="relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl sm:rounded-[20px]">
+            <div className="flex items-center justify-between border-b border-[#e2e8f0] px-5 py-4">
+              <div>
+                <h3 className="text-base font-extrabold text-[#0f172a]">Review Jawaban &amp; Selesai</h3>
+                <p className="text-[11.5px] text-[#64748b]">
+                  Ketuk nomor soal jika ingin memeriksa kembali jawaban Anda
+                </p>
               </div>
-            )}
-            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                disabled={sending}
+                onClick={() => setShowConfirm(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#f1f5f9] text-sm font-bold text-[#64748b] hover:bg-[#e2e8f0] disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-5">
+              {/* Ringkasan 3 Status */}
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] px-2 py-2">
+                  <div className="text-base font-extrabold tabular-nums text-[#059669]">{terjawabCount}</div>
+                  <div className="text-[11px] font-semibold text-[#065f46]">Terjawab</div>
+                </div>
+                <div className="rounded-xl border border-amber-300 bg-amber-50 px-2 py-2">
+                  <div className="text-base font-extrabold tabular-nums text-amber-700">{raguCount}</div>
+                  <div className="text-[11px] font-semibold text-amber-800">Ragu-ragu</div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2">
+                  <div className="text-base font-extrabold tabular-nums text-slate-700">
+                    {Math.max(0, totalSoal - terjawabCount)}
+                  </div>
+                  <div className="text-[11px] font-semibold text-slate-500">Kosong</div>
+                </div>
+              </div>
+
+              {/* Grid Nomor Interaktif */}
+              <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
+                {qs.map((item, idx) => {
+                  const done = (ans[item.id] || "").trim().length > 0;
+                  const isRagu = Boolean(ragu[item.id]);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={sending}
+                      onClick={() => {
+                        goTo(idx);
+                        setShowConfirm(false);
+                      }}
+                      className={`relative flex h-10 items-center justify-center rounded-lg border text-xs font-bold transition active:scale-95 ${
+                        isRagu
+                          ? "border-amber-400 bg-amber-50 text-amber-900"
+                          : done
+                          ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
+                          : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span>{item.no}</span>
+                      {isRagu ? (
+                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-[8px] font-bold text-white">
+                          ?
+                        </span>
+                      ) : (
+                        done && (
+                          <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#059669] text-[8px] font-bold text-white">
+                            ✓
+                          </span>
+                        )
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(terjawabCount < totalSoal || raguCount > 0) && (
+                <div className="mt-4 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3.5 py-2.5 text-xs text-[#92400e]">
+                  {terjawabCount < totalSoal && (
+                    <span>
+                      Masih ada <strong>{totalSoal - terjawabCount} soal</strong> belum dijawab.{" "}
+                    </span>
+                  )}
+                  {raguCount > 0 && (
+                    <span>
+                      Ada <strong>{raguCount} soal</strong> ditandai ragu-ragu.
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs font-medium text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={reviewChecked}
+                  onChange={(e) => setReviewChecked(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#059669]"
+                />
+                <span>
+                  Saya telah memeriksa seluruh jawaban dan yakin untuk mengakhiri ujian.
+                </span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5 border-t border-[#e2e8f0] p-4">
               <button
                 type="button"
                 disabled={sending}
                 onClick={() => setShowConfirm(false)}
                 className="min-h-[42px] rounded-full border border-[#e2e8f0] bg-[#f1f5f9] text-sm font-semibold text-[#334155] disabled:opacity-50"
               >
-                Batal
+                Periksa Lagi
               </button>
               <button
                 type="button"
-                disabled={sending}
+                disabled={sending || !reviewChecked}
                 onClick={kirim}
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-white disabled:opacity-70"
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-white disabled:opacity-50"
                 style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
               >
                 {sending && (
                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
                 )}
-                <span>{sending ? "Mengirim..." : "Ya, Selesai"}</span>
+                <span>{sending ? "Mengirim..." : "Kirim & Selesai"}</span>
               </button>
             </div>
           </div>
