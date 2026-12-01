@@ -270,32 +270,19 @@ export default function Combobox({
                           )}
                         </div>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {opt.tag && (
-                          <span
-                            className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
-                              opt.tag.tone === "sky"
-                                ? "border-sky-200 bg-sky-50 text-sky-700"
-                                : opt.tag.tone === "rose"
-                                ? "border-rose-200 bg-rose-50 text-rose-700"
-                                : "border-teal-200 bg-teal-50 text-teal-700"
-                            }`}
-                          >
-                            {opt.tag.text}
-                          </span>
-                        )}
-                        {isSelected && (
-                          <svg
-                            className="h-4 w-4 shrink-0 text-teal-600"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth={2.5}
-                          >
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
-                      </div>
+                      {opt.tag && (
+                        <span
+                          className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                            opt.tag.tone === "sky"
+                              ? "border-sky-200 bg-sky-50 text-sky-700"
+                              : opt.tag.tone === "rose"
+                              ? "border-rose-200 bg-rose-50 text-rose-700"
+                              : "border-teal-200 bg-teal-50 text-teal-700"
+                          }`}
+                        >
+                          {opt.tag.text}
+                        </span>
+                      )}
                     </button>
                   </li>
                 );

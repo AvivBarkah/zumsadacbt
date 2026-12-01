@@ -134,6 +134,7 @@ export default function Home() {
   const [showSwapSheet, setShowSwapSheet] = useState(false);
   const [swapInput, setSwapInput] = useState("");
   const [manualInfo, setManualInfo] = useState(false);
+  const [noExamModal, setNoExamModal] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -158,7 +159,7 @@ export default function Home() {
       .finally(() => setLoadingSiswa(false));
   }, [k]);
 
-  const anySheetOpen = konfirm || Boolean(conflict) || showSwapSheet || manualInfo;
+  const anySheetOpen = konfirm || Boolean(conflict) || showSwapSheet || manualInfo || noExamModal;
   useEffect(() => {
     if (!anySheetOpen) return;
     const prevBodyOverflow = document.body.style.overflow;
@@ -220,16 +221,25 @@ export default function Home() {
     ? m.nama.trim().length > 2 && m.jurusan.trim().length > 0
     : Boolean(pilih);
 
-  const canSubmit =
-    step0Done && step1Done && step2Done && Boolean(effectiveExamId) && !loadingInit;
-
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (canSubmit) {
-      setErr("");
-      setAcknowledged(false);
-      setKonfirm(true);
+    if (loadingInit) return;
+    if (!step0Done || !step1Done || !step2Done) {
+      setErr("Lengkapi Tingkat, Ruang Kelas, dan Nama terlebih dahulu.");
+      return;
     }
+    if (examsForTingkat.length === 0) {
+      setErr("");
+      setNoExamModal(true);
+      return;
+    }
+    if (examsForTingkat.length > 1 && !effectiveExamId) {
+      setErr("Pilih Mata Pelajaran / Ujian terlebih dahulu.");
+      return;
+    }
+    setErr("");
+    setAcknowledged(false);
+    setKonfirm(true);
   }
 
   async function mulai() {
@@ -700,8 +710,8 @@ export default function Home() {
                                 setSid("");
                                 setM((prev) => ({ ...prev, ruangKelas: "" }));
                               }}
-                              className={`flex h-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-2 text-xs font-bold whitespace-nowrap transition-all select-none ${active
-                                ? "border-[#aed0cd] bg-[#0d9488] text-white shadow-sm"
+                              className={`flex h-full cursor-pointer items-center justify-center gap-2 rounded-lg border-2 px-2 text-xs font-bold whitespace-nowrap transition-all select-none ${active
+                                ? "border-[#a4b6b5] bg-[#0d9488] text-white shadow-sm"
                                 : "border-transparent bg-transparent text-[#0f766e] hover:bg-white/70"
                                 }`}
                             >
@@ -777,17 +787,9 @@ export default function Home() {
 
                         {/* Kartu Identitas Siswa Terpilih */}
                         {pilih && (
-                          <div className="mt-3.5 overflow-hidden rounded-2xl border border-[#99f6e4] bg-[#f0fdfa] p-3.5 shadow-sm">
+                          <div className="mt-3.5 overflow-hidden rounded-2xl border-[1.5px] border-[#99f6e4] bg-[#f0fdfa] p-3.5 shadow-sm">
                             <div className="flex items-center gap-3.5">
-                              <div
-                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold shadow-sm ${
-                                  pilih.jenisKelamin === "L"
-                                    ? "border-2 border-sky-300 bg-sky-50 text-sky-700"
-                                    : pilih.jenisKelamin === "P"
-                                    ? "border-2 border-rose-300 bg-rose-50 text-rose-700"
-                                    : "bg-[#0d9488] text-white"
-                                }`}
-                              >
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d9488] text-sm font-extrabold text-white shadow-sm">
                                 {pilih.nama
                                   .split(" ")
                                   .slice(0, 2)
@@ -805,13 +807,31 @@ export default function Home() {
                                   </svg>
                                 </div>
                                 <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-600">
-                                  <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-[#0f766e] shadow-sm ring-1 ring-teal-200/80">
+                                  <span
+                                    className={`rounded-md bg-white px-2 py-0.5 font-semibold shadow-sm ring-1 ${
+                                      pilih.jenisKelamin === "P"
+                                        ? "text-rose-700 ring-rose-300"
+                                        : "text-[#0f766e] ring-teal-200/80"
+                                    }`}
+                                  >
                                     {k}
                                   </span>
-                                  <span className="rounded-md bg-white px-2 py-0.5 shadow-sm ring-1 ring-slate-200/70">
-                                    Absen {String(pilih.noAbsen).padStart(2, "0")}
+                                  <span
+                                    className={`rounded-md bg-white px-2 py-0.5 font-semibold text-slate-800 shadow-sm ring-1 ${
+                                      pilih.jenisKelamin === "P"
+                                        ? "ring-rose-300"
+                                        : "ring-teal-200/80"
+                                    }`}
+                                  >
+                                    ABSEN {String(pilih.noAbsen).padStart(2, "0")}
                                   </span>
-                                  <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200/70">
+                                  <span
+                                    className={`rounded-md bg-white px-2 py-0.5 font-semibold text-slate-800 shadow-sm ring-1 ${
+                                      pilih.jenisKelamin === "P"
+                                        ? "ring-rose-300"
+                                        : "ring-teal-200/80"
+                                    }`}
+                                  >
                                     {pilih.jurusan}
                                   </span>
                                 </div>
@@ -897,17 +917,11 @@ export default function Home() {
                       </div>
                     )}
 
-                    {!loadingInit && examsForTingkat.length === 0 && (
-                      <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
-                        Belum ada jadwal ujian yang terbuka untuk Kelas {tingkat} saat ini.
-                      </div>
-                    )}
-
                     {/* Tombol Mulai Ujian */}
                     <button
                       type="submit"
-                      disabled={!canSubmit}
-                      className="group mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-5 py-3.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition-all duration-150 hover:bg-[#0f766e] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                      disabled={loadingInit}
+                      className="group mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-5 py-3.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition-all duration-150 hover:bg-[#0f766e] active:scale-[0.99] disabled:opacity-75"
                     >
                       <span>Mulai Ujian</span>
                       <svg
@@ -1284,6 +1298,46 @@ export default function Home() {
                   Lanjut Manual
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* BOTTOM SHEET: BELUM ADA JADWAL UJIAN */}
+      {noExamModal && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+          <div
+            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
+            onClick={() => setNoExamModal(false)}
+          />
+          <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+            <div
+              className="shrink-0 px-6 py-5 text-white"
+              style={{ background: "#0d9488" }}
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
+                Informasi Jadwal
+              </p>
+              <h2 className="mt-0.5 text-lg font-bold">Belum Ada Jadwal Ujian</h2>
+            </div>
+
+            <div className="overflow-y-auto overscroll-contain p-6">
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50 px-4 py-3.5 text-xs leading-relaxed text-amber-950">
+                <p className="font-semibold">
+                  Saat ini belum ada ujian yang aktif atau dibuka untuk <b>Kelas {tingkat}</b>.
+                </p>
+                <p className="mt-1.5 text-amber-900">
+                  Silakan tunggu hingga jadwal pelaksanaan dimulai atau konfirmasi kepada pengawas/panitia ujian.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setNoExamModal(false)}
+                className="mt-5 flex w-full items-center justify-center rounded-xl bg-[#0d9488] px-4 py-3 text-sm font-bold text-white shadow-md transition hover:bg-[#0f766e]"
+              >
+                Mengerti
+              </button>
             </div>
           </div>
         </div>
