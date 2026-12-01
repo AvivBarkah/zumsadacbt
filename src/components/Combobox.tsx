@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { UserPlus } from "lucide-react";
 
 export type ComboboxOption = {
   value: string;
@@ -288,16 +289,18 @@ export default function Combobox({
           </ul>
 
           {footerAction && (
-            <div className="border-t border-slate-100 bg-[#f0fdfa]/60 p-1.5">
+            <div className="border-t border-slate-200/80 bg-slate-50/70 p-2">
               <button
                 type="button"
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   setOpen(false);
                   footerAction.onClick();
                 }}
-                className="flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-[#0f766e] transition hover:bg-[#f0fdfa]"
+                className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#0d9488]/45 bg-[#ccfbf1]/70 px-3 py-2 text-xs font-bold text-[#0f766e] shadow-xs transition hover:bg-[#0d9488] hover:text-white"
               >
-                <span>+ {footerAction.label}</span>
+                <UserPlus className="h-4 w-4 shrink-0" />
+                <span>{footerAction.label}</span>
               </button>
             </div>
           )}

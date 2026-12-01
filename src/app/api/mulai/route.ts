@@ -158,6 +158,12 @@ export async function POST(req: Request) {
     }
 
     if (sub.deviceId && sub.deviceId !== deviceId) {
+      const answered = await prisma.answer.findMany({
+        where: { submissionId: sub.id, jawaban: { not: "" } },
+        select: { question: { select: { tipe: true } } },
+      });
+      const pgAnswered = answered.filter((a) => a.question.tipe === "PG").length;
+      const isianAnswered = answered.length - pgAnswered;
       return Response.json(
         {
           error: "Identitas ini sedang aktif di perangkat lain.",
@@ -167,6 +173,8 @@ export async function POST(req: Request) {
             mulai: sub.mulai.toISOString(),
             swapCount: sub.swapCount,
             canSwap: sub.swapCount < 1,
+            pgAnswered,
+            isianAnswered,
           },
         },
         { status: 409 }

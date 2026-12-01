@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Combobox from "../components/Combobox";
+import { UserPlus } from "lucide-react";
 
 type Siswa = { id: string; nama: string; noAbsen: number; jurusan: string };
 type ExamInfo = { id: string; tingkat: string; judul: string };
@@ -27,6 +28,8 @@ type ConflictInfo = {
   mulai: string;
   swapCount: number;
   canSwap: boolean;
+  pgAnswered: number;
+  isianAnswered: number;
 };
 
 function useLiveClock() {
@@ -133,6 +136,7 @@ export default function Home() {
   const [swapErr, setSwapErr] = useState("");
   const [showSwapSheet, setShowSwapSheet] = useState(false);
   const [swapInput, setSwapInput] = useState("");
+  const [manualInfo, setManualInfo] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -157,7 +161,7 @@ export default function Home() {
       .finally(() => setLoadingSiswa(false));
   }, [k]);
 
-  const anySheetOpen = konfirm || Boolean(conflict) || showSwapSheet;
+  const anySheetOpen = konfirm || Boolean(conflict) || showSwapSheet || manualInfo;
   useEffect(() => {
     if (!anySheetOpen) return;
     const prevBodyOverflow = document.body.style.overflow;
@@ -759,23 +763,19 @@ export default function Home() {
                       searchPlaceholder="Ketik nama atau absen..."
                       emptyText="Nama tidak ditemukan di ruang ini"
                       footerAction={{
-                        label: "Nama belum terdaftar? Daftar manual",
-                        onClick: () => setManual(true),
+                        label: "DAFTAR MANUAL",
+                        onClick: () => setManualInfo(true),
                       }}
                     />
 
-                    <div className="mt-2.5 flex flex-col items-center gap-2 rounded-xl border-2 border-[#0d9488]/50 bg-[#f0fdfa]/60 p-3 text-center">
-                      <p className="text-center text-xs font-medium leading-snug text-slate-800">
-                        Nama Anda belum ada di daftar? Klik tombol di bawah untuk mengisi data sendiri.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setManual(true)}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0d9488] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e]"
-                      >
-                        <span>+ Daftar Manual</span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setManualInfo(true)}
+                      className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-[#0d9488]/60 bg-[#f0fdfa] px-3.5 py-2.5 text-xs font-bold text-[#0f766e] shadow-xs transition hover:border-[#0d9488] hover:bg-[#ccfbf1]/70"
+                    >
+                      <UserPlus className="h-4 w-4 shrink-0" />
+                      <span>Daftar Manual</span>
+                    </button>
 
                     {/* Kartu Identitas Siswa Terpilih */}
                     {pilih && (
@@ -1069,30 +1069,41 @@ export default function Home() {
             </div>
 
             <div className="overflow-y-auto overscroll-contain p-6">
-              <div className="rounded-xl border border-amber-200/80 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-950">
-                <p className="font-semibold">
-                  Sesi atas nama ini sudah dimulai pukul{" "}
-                  {new Date(conflict.mulai).toLocaleTimeString("id-ID", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}{" "}
-                  WIB di perangkat lain.
-                </p>
+              <div className="divide-y divide-dashed divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-1 text-xs">
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="text-slate-500">Mulai Dikerjakan</span>
+                  <span className="font-bold text-[#0f172a]">
+                    {new Date(conflict.mulai).toLocaleTimeString("id-ID", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}{" "}
+                    WIB
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <span className="text-slate-500">Progres Tersimpan</span>
+                  <span className="font-bold text-[#0f766e]">
+                    {conflict.pgAnswered} PG &middot; {conflict.isianAnswered} Uraian/Isian
+                  </span>
+                </div>
+              </div>
+
+              <div className="mt-3.5 rounded-xl border border-amber-200/80 bg-amber-50 px-3.5 py-3 text-xs leading-relaxed text-amber-950">
                 {conflict.canSwap ? (
-                  <ol className="mt-2 list-decimal space-y-1 pl-4 text-amber-900">
-                    <li>
-                      Tekan <b>Minta Kode Tukar</b> di bawah ini.
-                    </li>
-                    <li>
-                      Minta teman yang memakai nama Anda membuka <b>halaman awal</b> aplikasi, lalu pilih <b>Tukar Perangkat</b>.
-                    </li>
-                    <li>
-                      Masukkan kode di HP teman, lalu tekan <b>Masuk Sekarang</b> di HP ini.
-                    </li>
-                  </ol>
+                  <>
+                    <p className="font-semibold">Solusi Cepat:</p>
+                    <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-amber-900">
+                      <li>
+                        Jika dipakai teman di kelas: tekan <b>Minta Kode Tukar</b>, lalu minta teman membuka <b>halaman awal</b> aplikasi dan pilih <b>Tukar Perangkat</b>.
+                      </li>
+                      <li>
+                        Jika tidak tahu perangkat mana atau Exambro ter-reset: minta admin klik <b>Lepas Kunci Perangkat</b> (jawaban tetap aman).
+                      </li>
+                    </ol>
+                  </>
                 ) : (
-                  <p className="mt-1.5 text-amber-900">
-                    Batas tukar perangkat mandiri (1x) sudah habis. Silakan hubungi pengawas/admin untuk reset perangkat.
+                  <p className="text-amber-900">
+                    Batas tukar perangkat mandiri (1x) sudah habis. Silakan minta admin klik <b>Lepas Kunci Perangkat</b> (jawaban Anda tetap aman).
                   </p>
                 )}
               </div>
@@ -1213,6 +1224,67 @@ export default function Home() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* BOTTOM SHEET: PENJELASAN DAFTAR MANUAL */}
+      {manualInfo && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+          <div
+            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
+            onClick={() => setManualInfo(false)}
+          />
+          <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+            <div
+              className="shrink-0 px-6 py-5 text-white"
+              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
+            >
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
+                Informasi Pendaftaran
+              </p>
+              <h2 className="mt-0.5 text-lg font-bold">Kapan Daftar Manual Digunakan?</h2>
+            </div>
+
+            <div className="overflow-y-auto overscroll-contain p-6">
+              <div className="rounded-xl border border-amber-200/80 bg-amber-50 px-4 py-3.5 text-xs leading-relaxed text-amber-950">
+                <p className="font-semibold">
+                  Gunakan fitur ini hanya jika nama Anda benar-benar tidak ada di daftar ruang kelas (misalnya siswa pindahan atau belum terdata).
+                </p>
+                <ul className="mt-2 space-y-1 text-amber-900">
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                    <span>Pastikan Anda sudah memilih <b>Tingkat</b> dan <b>Ruang Kelas</b> yang benar terlebih dahulu.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                    <span>Jika nama sudah ada di daftar, pilih dari daftar agar tidak terjadi data ganda.</span>
+                  </li>
+                </ul>
+              </div>
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setManualInfo(false)}
+                  className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  Cek Daftar Lagi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setManualInfo(false);
+                    setManual(true);
+                  }}
+                  className="flex items-center justify-center rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition"
+                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                >
+                  Lanjut Manual
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

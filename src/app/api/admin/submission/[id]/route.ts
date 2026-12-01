@@ -25,6 +25,7 @@ export async function GET(_: Request, { params }: Ctx) {
     mulai: s.mulai,
     selesai: s.selesai,
     ip: s.ip,
+    hasDeviceLock: Boolean(s.deviceId),
     hasil: hitung(s, s.exam.questions),
     pelanggaran: statusPelanggaran(s.violations),
     violations: s.violations,
@@ -35,6 +36,35 @@ export async function GET(_: Request, { params }: Ctx) {
       skor: ans.get(q.id)?.skor ?? null,
     })),
   });
+}
+
+// Lepas kunci perangkat tanpa menghapus jawaban siswa
+export async function PATCH(_: Request, { params }: Ctx) {
+  if (!(await isAdmin())) return unauthorized();
+  const { id } = await params;
+  const sub = await prisma.submission.findUnique({ where: { id }, select: { id: true } });
+  if (!sub) return Response.json({ error: "Tidak ada" }, { status: 404 });
+
+  await prisma.$transaction([
+    prisma.submission.update({
+      where: { id },
+      data: {
+        deviceId: null,
+        swapCode: null,
+        swapExpiresAt: null,
+        swapRequesterDeviceId: null,
+      },
+    }),
+    prisma.violation.create({
+      data: {
+        submissionId: id,
+        tipe: "RESET_PERANGKAT",
+        detail: "Kunci perangkat dilepas oleh admin (jawaban tetap aman)",
+      },
+    }),
+  ]);
+
+  return Response.json({ ok: true });
 }
 
 // Reset sesi siswa (misal salah masuk / ingin ujian ulang)

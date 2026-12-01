@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   RotateCcw,
   ShieldCheck,
+  Unlock,
   XCircle,
 } from "lucide-react";
 import { Teks } from "@/components/Teks";
@@ -21,6 +22,7 @@ type D = {
   mulai: string;
   selesai: string | null;
   ip: string | null;
+  hasDeviceLock: boolean;
   hasil: { pgPoin: number; isianPoin: number; maxPoin: number; nilai: number };
   pelanggaran: { status: "NORMAL" | "PERIKSA" | "CURIGA"; keluar: number; totalDetik: number };
   violations: { id: string; tipe: string; detail: string | null; createdAt: string }[];
@@ -50,6 +52,8 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
   const router = useRouter();
   const [d, setD] = useState<D | null>(null);
   const [resetting, setResetting] = useState(false);
+  const [unlocking, setUnlocking] = useState(false);
+  const [unlockMsg, setUnlockMsg] = useState("");
 
   useEffect(() => {
     fetch(`/api/admin/submission/${id}`)
@@ -65,8 +69,21 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
     );
   }
 
+  async function lepasKunci() {
+    if (!confirm("Lepas kunci perangkat siswa ini? Jawaban & waktu siswa tetap aman, dan siswa bisa login lagi dari perangkatnya.")) return;
+    setUnlocking(true);
+    setUnlockMsg("");
+    const r = await fetch(`/api/admin/submission/${id}`, { method: "PATCH" });
+    setUnlocking(false);
+    if (r.ok) {
+      setUnlockMsg("Kunci perangkat berhasil dilepas (jawaban tetap aman).");
+      const fresh = await fetch(`/api/admin/submission/${id}`).then((res) => res.json());
+      setD(fresh);
+    }
+  }
+
   async function reset() {
-    if (!confirm("Reset sesi siswa ini? Semua jawaban & log dihapus, siswa bisa mulai ujian dari awal.")) return;
+    if (!confirm("Reset sesi siswa ini dari nol? PERINGATAN: Semua jawaban & log akan dihapus permanen.")) return;
     setResetting(true);
     await fetch(`/api/admin/submission/${id}`, { method: "DELETE" });
     router.replace("/admin/rekap");
@@ -81,22 +98,41 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/admin/rekap"
           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0d9488] transition hover:text-[#0f766e]"
         >
           <ArrowLeft className="h-4 w-4" /> Kembali ke Rekap
         </Link>
-        <button
-          type="button"
-          disabled={resetting}
-          onClick={reset}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 text-xs font-bold text-[#e11d48] transition hover:bg-rose-100 disabled:opacity-50"
-        >
-          <RotateCcw className="h-3.5 w-3.5" /> {resetting ? "Mereset..." : "Reset Sesi Siswa"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {d.hasDeviceLock && (
+            <button
+              type="button"
+              disabled={unlocking || resetting}
+              onClick={lepasKunci}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#ccfbf1] bg-[#f0fdfa] px-3.5 text-xs font-bold text-[#0f766e] transition hover:bg-teal-100 disabled:opacity-50"
+            >
+              <Unlock className="h-3.5 w-3.5" /> {unlocking ? "Melepas..." : "Lepas Kunci Perangkat"}
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={resetting || unlocking}
+            onClick={reset}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 text-xs font-bold text-[#e11d48] transition hover:bg-rose-100 disabled:opacity-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> {resetting ? "Mereset..." : "Reset dari Nol"}
+          </button>
+        </div>
       </div>
+
+      {unlockMsg && (
+        <div className="flex items-center gap-2 rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] px-4 py-2.5 text-xs font-bold text-[#059669]">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{unlockMsg}</span>
+        </div>
+      )}
 
       {/* Kartu Identitas & Nilai */}
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
