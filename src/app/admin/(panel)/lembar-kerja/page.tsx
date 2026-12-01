@@ -140,8 +140,7 @@ export default function LembarKerjaPage() {
               type="button"
               disabled={items.length === 0}
               onClick={() => cetakPdf(null)}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition active:scale-[0.99] disabled:opacity-50"
-              style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e] active:scale-[0.99] disabled:opacity-50"
             >
               <Printer className="h-4 w-4" />
               <span>Cetak / Simpan PDF ({items.length} Siswa)</span>

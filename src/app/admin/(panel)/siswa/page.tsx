@@ -99,8 +99,7 @@ export default function DataSiswa() {
             type="button"
             disabled={uploading}
             onClick={() => file.current?.click()}
-            className="inline-flex h-10 items-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition active:scale-[0.99] disabled:opacity-60"
-            style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#0d9488] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e] active:scale-[0.99] disabled:opacity-60"
           >
             <Upload className="h-4 w-4" />
             <span>{uploading ? "Mengimpor..." : "Impor CSV Siswa"}</span>
@@ -196,10 +195,7 @@ export default function DataSiswa() {
 
       {/* Table */}
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
-        <div
-          className="h-1 w-full"
-          style={{ background: "linear-gradient(90deg, #0d9488, #14b8a6, #059669)" }}
-        />
+        <div className="h-1 w-full bg-[#0d9488]" />
         <div className="flex items-center justify-between border-b border-[#f1f5f9] px-4 py-3 text-xs">
           <span className="font-bold text-[#0f172a]">{list.length} siswa ditampilkan</span>
           <span className="hidden text-[#64748b] sm:inline">

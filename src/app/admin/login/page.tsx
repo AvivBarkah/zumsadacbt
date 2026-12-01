@@ -35,26 +35,10 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-[#0f172a] lg:grid lg:grid-cols-12">
-      {/* Left Panel (matching student login dark teal gradient) */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-b from-[#042f2e] via-[#0a3f3e] to-[#042423] p-10 text-white lg:col-span-5 lg:flex">
-        <div className="pointer-events-none absolute inset-0">
-          <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-teal-400/15 blur-3xl" />
-          <div className="absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" />
-          <div
-            className="absolute inset-0 opacity-[0.06]"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)",
-              backgroundSize: "34px 34px",
-            }}
-          />
-        </div>
-
+      {/* Left Panel (flat deep teal) */}
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#042f2e] p-10 text-white lg:col-span-5 lg:flex">
         <div className="relative z-10 flex items-center gap-3">
-          <div
-            className="grid h-11 w-11 place-items-center rounded-xl text-xs font-extrabold tracking-wider text-white shadow-md ring-1 ring-white/15"
-            style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
-          >
+          <div className="grid h-11 w-11 place-items-center rounded-xl bg-[#0d9488] text-xs font-extrabold tracking-wider text-white shadow-sm ring-1 ring-white/15">
             CBT
           </div>
           <div>
@@ -70,7 +54,7 @@ export default function Login() {
           </div>
           <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white">
             Kelola ujian, koreksi, dan{" "}
-            <span className="bg-gradient-to-r from-teal-200 via-emerald-200 to-amber-200 bg-clip-text text-transparent">
+            <span className="text-[#5eead4]">
               rekap nilai.
             </span>
           </h1>
@@ -92,17 +76,11 @@ export default function Login() {
       <main className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-8 lg:col-span-7">
         <div className="w-full max-w-md">
           <div className="overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-[0_2px_16px_rgba(15,23,42,0.06)]">
-            <div
-              className="h-1.5 w-full"
-              style={{ background: "linear-gradient(90deg, #0d9488, #14b8a6, #059669)" }}
-            />
+            <div className="h-1.5 w-full bg-[#0d9488]" />
 
             <div className="p-6 sm:p-8">
               <div className="mb-6 flex items-center gap-3">
-                <div
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-wider text-white shadow-sm"
-                  style={{ background: "linear-gradient(135deg, #0d9488, #0f766e)" }}
-                >
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d9488] text-xs font-extrabold tracking-wider text-white shadow-sm">
                   CBT
                 </div>
                 <div>
@@ -173,8 +151,7 @@ export default function Login() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99] disabled:opacity-60"
-                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  className="mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#0f766e] active:scale-[0.99] disabled:opacity-60"
                 >
                   {busy ? (
                     <LoaderCircle className="h-4 w-4 animate-spin" />

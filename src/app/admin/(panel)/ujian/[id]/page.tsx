@@ -160,8 +160,7 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
             <button
               type="button"
               onClick={() => openEditor(blank("PG"))}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl px-3.5 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.28)] transition active:scale-[0.99]"
-              style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e] active:scale-[0.99]"
             >
               <Plus className="h-4 w-4" />
               <span>Soal PG</span>
@@ -180,10 +179,7 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
 
       {/* Ringkasan & Samakan Bobot (Mobile-First) */}
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
-        <div
-          className="h-1 w-full"
-          style={{ background: "linear-gradient(90deg, #0d9488, #14b8a6, #059669)" }}
-        />
+        <div className="h-1 w-full bg-[#0d9488]" />
         <div className="grid gap-4 p-4 lg:grid-cols-[1fr_auto] lg:items-center">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-3 py-1.5 font-bold text-[#0f172a]">
@@ -236,10 +232,7 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
           ref={editorRef}
           className="overflow-hidden rounded-2xl border-2 border-[#0d9488]/40 bg-white shadow-[0_8px_24px_rgba(13,148,136,0.1)]"
         >
-          <div
-            className="flex items-center justify-between px-4 py-3 text-white sm:px-5"
-            style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
-          >
+          <div className="flex items-center justify-between bg-[#0f766e] px-4 py-3 text-white sm:px-5">
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-widest text-teal-200">
                 {form.id ? "Edit Soal" : "Tambah Soal Baru"}
@@ -396,8 +389,7 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
                   type="button"
                   disabled={saving}
                   onClick={save}
-                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl text-xs font-bold text-white shadow-md disabled:opacity-60"
-                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e] disabled:opacity-60"
                 >
                   {saving && <LoaderCircle className="h-4 w-4 animate-spin" />}
                   <span>{saving ? "Menyimpan..." : "Simpan Soal"}</span>

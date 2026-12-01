@@ -323,8 +323,7 @@ export default function UjianList() {
         <button
           type="button"
           onClick={() => setShowNew(true)}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition active:scale-[0.99]"
-          style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e] active:scale-[0.99]"
         >
           <Plus className="h-4 w-4" />
           <span>Ujian Baru</span>
@@ -397,12 +396,7 @@ export default function UjianList() {
                 className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]"
               >
                 <div
-                  className="h-1.5 w-full"
-                  style={{
-                    background: exam.isActive
-                      ? "linear-gradient(90deg, #0d9488, #14b8a6, #059669)"
-                      : "#e2e8f0",
-                  }}
+                  className={`h-1.5 w-full ${exam.isActive ? "bg-[#0d9488]" : "bg-[#e2e8f0]"}`}
                 />
 
                 {/* Card Header */}
@@ -635,8 +629,7 @@ export default function UjianList() {
 
                   <Link
                     href={`/admin/ujian/${exam.id}`}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.25)] transition active:scale-[0.99]"
-                    style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e] active:scale-[0.99]"
                   >
                     <span>Kelola Soal ({exam._count.questions})</span>
                     <ChevronRight className="h-4 w-4" />
@@ -659,10 +652,7 @@ export default function UjianList() {
             onSubmit={createExam}
             className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl"
           >
-            <div
-              className="flex items-center justify-between px-6 py-4 text-white"
-              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
-            >
+            <div className="flex items-center justify-between bg-[#0f766e] px-6 py-4 text-white">
               <div>
                 <p className="text-[10.5px] font-semibold uppercase tracking-widest text-teal-200">
                   ASAS Ganjil 2026/2027
@@ -766,8 +756,7 @@ export default function UjianList() {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-bold text-white shadow-md disabled:opacity-60"
-                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0d9488] text-sm font-bold text-white shadow-sm transition hover:bg-[#0f766e] disabled:opacity-60"
                 >
                   {creating && <LoaderCircle className="h-4 w-4 animate-spin" />}
                   <span>{creating ? "Menyimpan..." : "Buat Ujian"}</span>
@@ -789,13 +778,9 @@ export default function UjianList() {
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="flex items-center justify-between px-6 py-4 text-white"
-              style={{
-                background:
-                  feedbackModal.kind === "error"
-                    ? "linear-gradient(135deg, #9f1239, #e11d48)"
-                    : "linear-gradient(135deg, #042f2e, #0d9488)",
-              }}
+              className={`flex items-center justify-between px-6 py-4 text-white ${
+                feedbackModal.kind === "error" ? "bg-[#e11d48]" : "bg-[#0f766e]"
+              }`}
             >
               <div className="flex items-center gap-2.5">
                 {feedbackModal.kind === "error" ? (
@@ -831,13 +816,11 @@ export default function UjianList() {
               <button
                 type="button"
                 onClick={() => setFeedbackModal(null)}
-                className="mt-5 flex h-11 w-full items-center justify-center rounded-xl text-sm font-bold text-white shadow-md transition active:scale-[0.99]"
-                style={{
-                  background:
-                    feedbackModal.kind === "error"
-                      ? "linear-gradient(135deg, #e11d48, #be123c)"
-                      : "linear-gradient(135deg, #0d9488, #14b8a6)",
-                }}
+                className={`mt-5 flex h-11 w-full items-center justify-center rounded-xl text-sm font-bold text-white shadow-sm transition active:scale-[0.99] ${
+                  feedbackModal.kind === "error"
+                    ? "bg-[#e11d48] hover:bg-[#be123c]"
+                    : "bg-[#0d9488] hover:bg-[#0f766e]"
+                }`}
               >
                 Oke, Mengerti
               </button>

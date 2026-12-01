@@ -267,10 +267,7 @@ export default function Rekap() {
 
       {/* Table */}
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
-        <div
-          className="no-print h-1 w-full"
-          style={{ background: "linear-gradient(90deg, #0d9488, #14b8a6, #059669)" }}
-        />
+        <div className="no-print h-1 w-full bg-[#0d9488]" />
         <div className="no-print flex items-center justify-between border-b border-[#f1f5f9] px-4 py-3 text-xs">
           <span className="font-bold text-[#0f172a]">{shown.length} peserta ditampilkan</span>
           {belum.length > 0 && (

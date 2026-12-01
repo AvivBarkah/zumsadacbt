@@ -118,10 +118,7 @@ export default function DashboardPage() {
 
       {/* Status Ujian Saat Ini */}
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
-        <div
-          className="h-1.5 w-full"
-          style={{ background: "linear-gradient(90deg, #0d9488, #14b8a6, #059669)" }}
-        />
+        <div className="h-1.5 w-full bg-[#0d9488]" />
         <div className="flex items-center justify-between border-b border-[#f1f5f9] px-5 py-3.5">
           <h2 className="text-sm font-bold text-[#0f172a]">Status Pelaksanaan Ujian</h2>
           <Link

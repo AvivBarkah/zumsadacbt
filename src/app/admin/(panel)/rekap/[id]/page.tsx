@@ -136,16 +136,10 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
 
       {/* Kartu Identitas & Nilai */}
       <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
-        <div
-          className="h-1.5 w-full"
-          style={{ background: "linear-gradient(90deg, #0d9488, #14b8a6, #059669)" }}
-        />
+        <div className="h-1.5 w-full bg-[#0d9488]" />
         <div className="grid gap-5 p-5 lg:grid-cols-[1fr_auto]">
           <div className="flex items-start gap-4">
-            <div
-              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl text-sm font-extrabold text-white shadow-sm"
-              style={{ background: "linear-gradient(135deg, #0d9488, #0f766e)" }}
-            >
+            <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#0d9488] text-sm font-extrabold text-white shadow-sm">
               {inisial}
             </div>
             <div className="min-w-0">

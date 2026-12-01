@@ -61,10 +61,7 @@ export default function AkunAdmin() {
         onSubmit={save}
         className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]"
       >
-        <div
-          className="h-1.5 w-full"
-          style={{ background: "linear-gradient(90deg, #0d9488, #14b8a6, #059669)" }}
-        />
+        <div className="h-1.5 w-full bg-[#0d9488]" />
 
         <div className="flex items-center gap-3 border-b border-[#f1f5f9] px-6 py-4">
           <div className="grid h-10 w-10 place-items-center rounded-xl border border-[#ccfbf1] bg-[#f0fdfa] text-[#0f766e]">
@@ -153,8 +150,7 @@ export default function AkunAdmin() {
           <button
             type="submit"
             disabled={busy}
-            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99] disabled:opacity-60"
-            style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+            className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#0f766e] active:scale-[0.99] disabled:opacity-60"
           >
             {busy && <LoaderCircle className="h-4 w-4 animate-spin" />}
             <span>{busy ? "Menyimpan..." : "Simpan Perubahan"}</span>

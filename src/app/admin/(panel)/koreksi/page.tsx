@@ -193,11 +193,8 @@ export default function Koreksi() {
             <div className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
               <div className="h-1.5 w-full bg-[#e2e8f0]">
                 <div
-                  className="h-full transition-all duration-300"
-                  style={{
-                    width: `${pct}%`,
-                    background: "linear-gradient(90deg, #0d9488, #14b8a6)",
-                  }}
+                  className="h-full bg-[#0d9488] transition-all duration-300"
+                  style={{ width: `${pct}%` }}
                 />
               </div>
               <div className="p-4 sm:p-5">
