@@ -46,6 +46,7 @@ export default function LembarKerjaPage() {
   );
   const [showSoalIsian, setShowSoalIsian] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [printOnlyKelas, setPrintOnlyKelas] = useState<string | null>(null);
   const [exam, setExam] = useState<Exam | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [items, setItems] = useState<Item[]>([]);
@@ -91,6 +92,28 @@ export default function LembarKerjaPage() {
 
   const pgQuestions = questions.filter((q) => q.tipe === "PG");
   const isianQuestions = questions.filter((q) => q.tipe === "ISIAN");
+  const distinctKelas = Array.from(new Set(items.map((item) => item.student.ruangKelas)));
+
+  function cetakPdf(onlyKelas: string | null = null) {
+    if (items.length === 0) return;
+    const prevTitle = document.title;
+    const base = (activeExam?.judul || "Lembar-Kerja").replace(/[\\/:*?"<>|]+/g, "-");
+    const suffix = onlyKelas
+      ? onlyKelas
+      : selectedKelas.length > 0
+      ? selectedKelas.join("-")
+      : "Semua-Kelas";
+    document.title = `${base}-${suffix}`;
+    setPrintOnlyKelas(onlyKelas);
+
+    const restore = () => {
+      document.title = prevTitle;
+      setPrintOnlyKelas(null);
+      window.removeEventListener("afterprint", restore);
+    };
+    window.addEventListener("afterprint", restore);
+    window.setTimeout(() => window.print(), 50);
+  }
 
   return (
     <div className="space-y-5">
@@ -112,16 +135,18 @@ export default function LembarKerjaPage() {
             </p>
           </div>
 
-          <button
-            type="button"
-            disabled={items.length === 0}
-            onClick={() => window.print()}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition active:scale-[0.99] disabled:opacity-50"
-            style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
-          >
-            <Printer className="h-4 w-4" />
-            <span>Cetak / Simpan PDF ({items.length} Siswa)</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={items.length === 0}
+              onClick={() => cetakPdf(null)}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition active:scale-[0.99] disabled:opacity-50"
+              style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+            >
+              <Printer className="h-4 w-4" />
+              <span>Cetak / Simpan PDF ({items.length} Siswa)</span>
+            </button>
+          </div>
         </div>
 
         <div className="space-y-3 rounded-2xl border border-[#e2e8f0] bg-white p-3.5 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
@@ -152,7 +177,7 @@ export default function LembarKerjaPage() {
             </label>
           </div>
 
-          {/* Multi-pilih kelas untuk cetak / simpan PDF bersamaan */}
+          {/* Multi-pilih kelas untuk cetak / simpan PDF */}
           <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
             <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
               Pilih Kelas:
@@ -187,6 +212,25 @@ export default function LembarKerjaPage() {
               );
             })}
           </div>
+
+          {distinctKelas.length > 1 && (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
+              <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+                Simpan PDF Terpisah:
+              </span>
+              {distinctKelas.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => cetakPdf(k)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-1 text-xs font-bold text-[#0f766e] transition hover:bg-teal-100"
+                >
+                  <Printer className="h-3 w-3" />
+                  <span>PDF {k}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -206,7 +250,9 @@ export default function LembarKerjaPage() {
             return (
               <section
                 key={item.id}
-                className="rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-sm print:break-after-page print:rounded-none print:border-0 print:p-0 print:shadow-none"
+                className={`rounded-2xl border border-[#e2e8f0] bg-white p-5 shadow-sm print:break-after-page print:rounded-none print:border-0 print:p-0 print:shadow-none ${
+                  printOnlyKelas && item.student.ruangKelas !== printOnlyKelas ? "no-print" : ""
+                }`}
                 style={{ pageBreakAfter: idx < items.length - 1 ? "always" : "auto" }}
               >
                 {/* Kop Sekolah */}
