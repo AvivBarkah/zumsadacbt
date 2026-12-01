@@ -8,7 +8,11 @@ export async function GET(req: Request) {
   if (!(await isAdmin())) return unauthorized();
   const u = new URL(req.url);
   const examId = u.searchParams.get("examId") || "";
-  const kelas = u.searchParams.get("kelas") || "";
+  const kelasParam = u.searchParams.get("kelas") || "";
+  const kelasFilter = kelasParam
+    .split(",")
+    .map((k) => k.trim())
+    .filter(Boolean);
 
   const exam = await prisma.exam.findUnique({
     where: { id: examId },
@@ -17,7 +21,14 @@ export async function GET(req: Request) {
   if (!exam) return Response.json({ error: "Ujian tidak ada" }, { status: 404 });
 
   const subs = await prisma.submission.findMany({
-    where: { examId, ...(kelas ? { student: { ruangKelas: kelas } } : {}) },
+    where: {
+      examId,
+      ...(kelasFilter.length === 1
+        ? { student: { ruangKelas: kelasFilter[0] } }
+        : kelasFilter.length > 1
+        ? { student: { ruangKelas: { in: kelasFilter } } }
+        : {}),
+    },
     include: { student: true, answers: true, violations: true },
   });
 

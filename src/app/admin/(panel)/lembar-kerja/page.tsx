@@ -38,7 +38,12 @@ export default function LembarKerjaPage() {
   const [exams, setExams] = useState<Exam[]>([]);
   const [examId, setExamId] = useState(sp.get("examId") || "");
   const [kelasList, setKelasList] = useState<string[]>([]);
-  const [kelas, setKelas] = useState(sp.get("kelas") || "");
+  const [selectedKelas, setSelectedKelas] = useState<string[]>(() =>
+    (sp.get("kelas") || "")
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean)
+  );
   const [showSoalIsian, setShowSoalIsian] = useState(true);
   const [loading, setLoading] = useState(false);
   const [exam, setExam] = useState<Exam | null>(null);
@@ -58,10 +63,12 @@ export default function LembarKerjaPage() {
       .then((d) => setKelasList(d.kelas || []));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const kelasQuery = selectedKelas.join(",");
+
   useEffect(() => {
     if (!examId) return;
     setLoading(true);
-    fetch(`/api/admin/lembar-kerja?examId=${examId}&kelas=${encodeURIComponent(kelas)}`)
+    fetch(`/api/admin/lembar-kerja?examId=${examId}&kelas=${encodeURIComponent(kelasQuery)}`)
       .then((r) => r.json())
       .then((d) => {
         setExam(d.exam || null);
@@ -69,7 +76,13 @@ export default function LembarKerjaPage() {
         setItems(d.items || []);
       })
       .finally(() => setLoading(false));
-  }, [examId, kelas]);
+  }, [examId, kelasQuery]);
+
+  function toggleKelas(k: string) {
+    setSelectedKelas((prev) =>
+      prev.includes(k) ? prev.filter((item) => item !== k) : [...prev, k]
+    );
+  }
 
   const activeExam = exams.find((e) => e.id === examId) || exam;
   const kelasOpt = kelasList.filter(
@@ -111,44 +124,69 @@ export default function LembarKerjaPage() {
           </button>
         </div>
 
-        <div className="flex flex-col gap-2 rounded-2xl border border-[#e2e8f0] bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,0.04)] sm:flex-row sm:items-center">
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488]"
-            value={examId}
-            onChange={(e) => {
-              setExamId(e.target.value);
-              setKelas("");
-            }}
-          >
-            {exams.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.judul}
-              </option>
-            ))}
-          </select>
+        <div className="space-y-3 rounded-2xl border border-[#e2e8f0] bg-white p-3.5 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <select
+              className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488]"
+              value={examId}
+              onChange={(e) => {
+                setExamId(e.target.value);
+                setSelectedKelas([]);
+              }}
+            >
+              {exams.map((e) => (
+                <option key={e.id} value={e.id}>
+                  {e.judul}
+                </option>
+              ))}
+            </select>
 
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488]"
-            value={kelas}
-            onChange={(e) => setKelas(e.target.value)}
-          >
-            <option value="">Semua kelas ({items.length} siswa)</option>
-            {kelasOpt.map((k) => (
-              <option key={k} value={k}>
-                Kelas {k}
-              </option>
-            ))}
-          </select>
+            <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e2e8f0] px-3 text-xs font-bold text-[#0f172a] hover:bg-[#f0fdfa]">
+              <input
+                type="checkbox"
+                className="h-4 w-4 accent-[#0d9488]"
+                checked={showSoalIsian}
+                onChange={(e) => setShowSoalIsian(e.target.checked)}
+              />
+              Sertakan teks soal isian
+            </label>
+          </div>
 
-          <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e2e8f0] px-3 text-xs font-bold text-[#0f172a] hover:bg-[#f0fdfa]">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-[#0d9488]"
-              checked={showSoalIsian}
-              onChange={(e) => setShowSoalIsian(e.target.checked)}
-            />
-            Sertakan teks soal isian
-          </label>
+          {/* Multi-pilih kelas untuk cetak / simpan PDF bersamaan */}
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
+            <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+              Pilih Kelas:
+            </span>
+            <button
+              type="button"
+              onClick={() => setSelectedKelas([])}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                selectedKelas.length === 0
+                  ? "border-[#0d9488] bg-[#0d9488] text-white shadow-xs"
+                  : "border-[#e2e8f0] bg-slate-50 text-slate-600 hover:bg-slate-100"
+              }`}
+            >
+              Semua Kelas
+            </button>
+            {kelasOpt.map((k) => {
+              const active = selectedKelas.includes(k);
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  onClick={() => toggleKelas(k)}
+                  className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition ${
+                    active
+                      ? "border-[#0d9488] bg-[#f0fdfa] text-[#0f766e] ring-1 ring-[#0d9488]/30"
+                      : "border-[#e2e8f0] bg-white text-slate-600 hover:bg-slate-50"
+                  }`}
+                >
+                  {active ? "✓ " : ""}
+                  {k}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -182,7 +220,7 @@ export default function LembarKerjaPage() {
                 </div>
 
                 {/* Identitas & Nilai Ringkas */}
-                <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs print:bg-transparent">
+                <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg border border-slate-300 bg-slate-50/70 px-3.5 py-2.5 text-xs">
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Nama Peserta</span>
                     <span className="font-bold text-slate-900">{item.student.nama}</span>
@@ -209,7 +247,7 @@ export default function LembarKerjaPage() {
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Nilai Akhir</span>
-                    <span className="font-extrabold text-[#0f766e] print:text-slate-950">
+                    <span className="font-extrabold text-[#0f766e]">
                       {item.hasil.nilai.toFixed(1)} (PG {item.hasil.pgPoin} + Isian {item.hasil.isianPoin})
                     </span>
                   </div>
@@ -230,8 +268,8 @@ export default function LembarKerjaPage() {
                             key={q.id}
                             className={`flex items-center justify-between rounded border px-2 py-1 ${
                               ok
-                                ? "border-emerald-300 bg-emerald-50/70 print:border-slate-300 print:bg-transparent"
-                                : "border-rose-300 bg-rose-50/70 print:border-slate-300 print:bg-transparent"
+                                ? "border-emerald-300 bg-emerald-50/70"
+                                : "border-rose-300 bg-rose-50/70"
                             }`}
                           >
                             <span className="font-bold text-slate-600">{qIdx + 1}.</span>
@@ -274,7 +312,7 @@ export default function LembarKerjaPage() {
                               </div>
                             )}
 
-                            <div className="rounded bg-slate-50 px-2.5 py-2 text-xs text-slate-900 print:border print:border-slate-200 print:bg-transparent">
+                            <div className="rounded border border-slate-200/80 bg-slate-50 px-2.5 py-2 text-xs text-slate-900">
                               {ans?.jawaban?.trim() ? (
                                 <Teks>{ans.jawaban}</Teks>
                               ) : (
