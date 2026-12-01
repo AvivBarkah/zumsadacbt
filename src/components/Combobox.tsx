@@ -72,19 +72,15 @@ export default function Combobox({
       return;
     }
     const isMobile = window.innerWidth < 768;
-    const prevBodyPb = document.body.style.paddingBottom;
-    if (isMobile) {
-      document.body.style.paddingBottom = "45vh";
-    }
-    const t1 = window.setTimeout(() => {
+    const rafId = window.requestAnimationFrame(() => {
       inputRef.current?.focus({ preventScroll: true });
-      rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 10);
-    const t2 = window.setTimeout(() => {
-      if (isMobile) {
+    });
+    const scrollTimer = window.setTimeout(
+      () => {
         rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }, 280);
+      },
+      isMobile ? 160 : 10
+    );
 
     const vv = window.visualViewport;
     let minVvHeight = vv ? vv.height : window.innerHeight;
@@ -101,13 +97,10 @@ export default function Combobox({
     }
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(scrollTimer);
       if (isMobile && vv) {
         vv.removeEventListener("resize", onVvResize);
-      }
-      if (isMobile) {
-        document.body.style.paddingBottom = prevBodyPb;
       }
     };
   }, [open]);
@@ -181,7 +174,7 @@ export default function Combobox({
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 z-40 mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+        <div className="mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg md:absolute md:left-0 md:right-0 md:z-40 md:shadow-xl">
           {/* Search Input */}
           <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-2">
             <svg

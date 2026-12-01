@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   }
 
   const c = await cookies();
-  const deviceId = c.get(DEVICE_COOKIE)?.value;
+  const deviceId = c.get(DEVICE_COOKIE)?.value || req.headers.get("x-device-id")?.trim();
   if (!deviceId) {
     return Response.json({ error: "Sesi perangkat tidak ditemukan." }, { status: 401 });
   }

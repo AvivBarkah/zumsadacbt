@@ -371,9 +371,37 @@ export default function Ujian() {
 
   if (!d) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#f8fafc] p-6 text-[#64748b]">
-        <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#0d9488] border-t-transparent" />
-        <p className="text-sm font-semibold">Memuat soal...</p>
+      <div className="min-h-screen bg-[#f8fafc] text-[#0f172a]">
+        <div className="flex h-[60px] items-center justify-center border-b border-[#e2e8f0] bg-white px-4">
+          <div className="h-4 w-48 animate-pulse rounded-lg bg-slate-200" />
+        </div>
+        <div className="mx-auto max-w-[820px] animate-pulse space-y-3.5 px-3 pt-3 sm:px-4">
+          <div className="flex items-center gap-3 rounded-[14px] border border-[#e2e8f0] bg-white px-4 py-3">
+            <div className="h-10 w-10 rounded-[12px] bg-teal-100" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 w-40 rounded bg-slate-200" />
+              <div className="h-3 w-28 rounded bg-slate-100" />
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-[16px] border border-[#e2e8f0] bg-white p-5 sm:p-8">
+            <div className="mb-5 flex items-center justify-between">
+              <div className="h-8 w-24 rounded-lg bg-slate-200" />
+              <div className="h-8 w-24 rounded-lg bg-slate-100" />
+              <div className="h-8 w-24 rounded-lg bg-rose-100" />
+            </div>
+            <div className="space-y-2.5 border-b border-slate-100 pb-5">
+              <div className="h-4 w-full rounded bg-slate-200" />
+              <div className="h-4 w-5/6 rounded bg-slate-200" />
+              <div className="h-4 w-2/3 rounded bg-slate-100" />
+            </div>
+            <div className="mt-5 space-y-3">
+              <div className="h-14 w-full rounded-[12px] bg-slate-100" />
+              <div className="h-14 w-full rounded-[12px] bg-slate-100" />
+              <div className="h-14 w-full rounded-[12px] bg-slate-100" />
+              <div className="h-14 w-full rounded-[12px] bg-slate-100" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

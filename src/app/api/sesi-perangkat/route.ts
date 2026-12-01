@@ -3,9 +3,11 @@ import { prisma } from "@/lib/db";
 import { DEVICE_COOKIE } from "@/lib/auth";
 import { deadline } from "@/lib/score";
 
-export async function GET() {
+export async function GET(req: Request) {
   const c = await cookies();
-  const deviceId = c.get(DEVICE_COOKIE)?.value;
+  const cookieDeviceId = c.get(DEVICE_COOKIE)?.value;
+  const headerDeviceId = req.headers.get("x-device-id")?.trim();
+  const deviceId = cookieDeviceId || headerDeviceId;
   if (!deviceId) {
     return Response.json({ status: "NONE" });
   }
@@ -50,8 +52,19 @@ export async function GET() {
     });
   }
 
+  if (!cookieDeviceId && headerDeviceId) {
+    c.set(DEVICE_COOKIE, deviceId, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: !!process.env.VERCEL,
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+
   return Response.json({
     status: selesai ? "FINISHED" : "ACTIVE",
+    deviceId,
     submissionId: sub.id,
     examJudul: sub.exam.judul,
     nama: sub.student.nama,

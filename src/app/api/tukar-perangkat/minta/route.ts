@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   }
 
   const c = await cookies();
-  let deviceId = c.get(DEVICE_COOKIE)?.value;
+  let deviceId = c.get(DEVICE_COOKIE)?.value || req.headers.get("x-device-id")?.trim();
   if (!deviceId) deviceId = makeDeviceToken();
 
   const sub = await prisma.submission.findUnique({
@@ -82,6 +82,7 @@ export async function POST(req: Request) {
 
   return Response.json({
     ok: true,
+    deviceId,
     code,
     expiresAt: expiresAt.toISOString(),
   });

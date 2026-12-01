@@ -130,7 +130,7 @@ export async function POST(req: Request) {
   }
 
   const c = await cookies();
-  let deviceId = c.get(DEVICE_COOKIE)?.value;
+  let deviceId = c.get(DEVICE_COOKIE)?.value || req.headers.get("x-device-id")?.trim();
   if (!deviceId) deviceId = makeDeviceToken();
 
   const deviceOwner = await prisma.submission.findFirst({
@@ -214,5 +214,5 @@ export async function POST(req: Request) {
     maxAge: 60 * 60 * 24,
   });
 
-  return Response.json({ ok: true, resumed: sub.nomorPeserta !== nomorPeserta || undefined });
+  return Response.json({ ok: true, deviceId, resumed: sub.nomorPeserta !== nomorPeserta || undefined });
 }

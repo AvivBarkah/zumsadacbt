@@ -3,9 +3,9 @@ import { prisma } from "@/lib/db";
 import { DEVICE_COOKIE, STUDENT_COOKIE } from "@/lib/auth";
 import { deadline } from "@/lib/score";
 
-export async function POST() {
+export async function POST(req: Request) {
   const c = await cookies();
-  const deviceId = c.get(DEVICE_COOKIE)?.value;
+  const deviceId = c.get(DEVICE_COOKIE)?.value || req.headers.get("x-device-id")?.trim();
   if (!deviceId) {
     return Response.json(
       { error: "Perangkat belum terdaftar. Silakan login ulang." },
@@ -58,5 +58,5 @@ export async function POST() {
     maxAge: 60 * 60 * 24,
   });
 
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, deviceId });
 }

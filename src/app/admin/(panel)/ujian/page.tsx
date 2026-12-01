@@ -109,6 +109,7 @@ export default function UjianList() {
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
+  const [savingScheduleId, setSavingScheduleId] = useState<string | null>(null);
   const [feedbackModal, setFeedbackModal] = useState<{
     kind: "success" | "error";
     title: string;
@@ -227,7 +228,8 @@ export default function UjianList() {
 
   async function saveSchedule(exam: Exam) {
     const draft = scheduleDraft[exam.id];
-    if (!draft) return;
+    if (!draft || savingScheduleId) return;
+    setSavingScheduleId(exam.id);
     const ok = await patch(
       exam.id,
       {
@@ -236,6 +238,7 @@ export default function UjianList() {
       },
       { silent: true }
     );
+    setSavingScheduleId(null);
     if (ok) {
       setFeedbackModal({
         kind: "success",
@@ -250,7 +253,10 @@ export default function UjianList() {
   }
 
   async function kosongkanJadwal(exam: Exam) {
+    if (savingScheduleId) return;
+    setSavingScheduleId(exam.id);
     const ok = await patch(exam.id, { mulaiAt: null, selesaiAt: null }, { silent: true });
+    setSavingScheduleId(null);
     if (ok) {
       setFeedbackModal({
         kind: "success",
@@ -448,18 +454,25 @@ export default function UjianList() {
                         {hasSchedule && (
                           <button
                             type="button"
+                            disabled={savingScheduleId === exam.id}
                             onClick={() => kosongkanJadwal(exam)}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100"
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
                           >
                             Kosongkan
                           </button>
                         )}
                         <button
                           type="button"
+                          disabled={savingScheduleId === exam.id}
                           onClick={() => saveSchedule(exam)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-1 text-[11px] font-bold text-[#0f766e] transition hover:bg-teal-100"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-1 text-[11px] font-bold text-[#0f766e] transition hover:bg-teal-100 disabled:opacity-60"
                         >
-                          <Save className="h-3 w-3" /> Simpan Jadwal
+                          {savingScheduleId === exam.id ? (
+                            <LoaderCircle className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Save className="h-3 w-3" />
+                          )}
+                          <span>{savingScheduleId === exam.id ? "Menyimpan..." : "Simpan Jadwal"}</span>
                         </button>
                       </div>
                     </div>
