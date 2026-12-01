@@ -3,7 +3,7 @@ import { prisma } from "./db";
 import { STUDENT_COOKIE } from "./auth";
 import { deadline } from "./score";
 
-export async function loadSession() {
+export async function loadSession(opts?: { graceMs?: number }) {
   const c = await cookies();
   const sid = c.get(STUDENT_COOKIE)?.value;
   if (!sid) return null;
@@ -14,7 +14,8 @@ export async function loadSession() {
   if (!sub) return null;
   let selesai = sub.selesai;
   const dl = deadline(sub.exam, sub.mulai);
-  if (!selesai && Date.now() > dl.getTime()) {
+  const graceMs = opts?.graceMs ?? 0;
+  if (!selesai && Date.now() > dl.getTime() + graceMs) {
     selesai = dl;
     await prisma.submission.update({
       where: { id: sub.id },

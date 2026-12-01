@@ -68,9 +68,12 @@ export default function Ujian() {
   const [fsPrompt, setFsPrompt] = useState(false);
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState<"" | "ok" | "err">("");
+  const [sending, setSending] = useState(false);
+  const [autoSubmitFailed, setAutoSubmitFailed] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const offset = useRef(0);
   const dirty = useRef(false);
+  const dirtyIds = useRef<Set<string>>(new Set());
   const ansRef = useRef(ans);
   const sent = useRef(false);
   ansRef.current = ans;
@@ -128,16 +131,34 @@ export default function Ujian() {
 
   const simpan = useCallback(async (kirim = false) => {
     if (!d?.mulai) return null;
+    const keys = kirim ? Object.keys(ansRef.current) : Array.from(dirtyIds.current);
+    if (!kirim && keys.length === 0) return { ok: true };
+    const payload = kirim
+      ? ansRef.current
+      : Object.fromEntries(keys.map((k) => [k, ansRef.current[k] ?? ""]));
     try {
       const r = await fetch("/api/jawab", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ answers: ansRef.current, kirim }),
+        body: JSON.stringify({ answers: payload, kirim }),
       });
-      const j = await r.json();
-      if (r.ok) { dirty.current = false; setSaving("ok"); } else if (!kirim) setSaving("err");
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        if (kirim) {
+          dirtyIds.current.clear();
+        } else {
+          keys.forEach((k) => dirtyIds.current.delete(k));
+        }
+        dirty.current = dirtyIds.current.size > 0;
+        setSaving("ok");
+      } else if (!kirim) {
+        setSaving("err");
+      }
       return { ok: r.ok, ...j };
-    } catch { setSaving("err"); return null; }
+    } catch {
+      if (!kirim) setSaving("err");
+      return null;
+    }
   }, [d?.mulai]);
 
   const selesaiKan = useCallback(() => {
@@ -275,12 +296,21 @@ export default function Ujian() {
   const inTol = now > endMain;
 
   useEffect(() => {
-    if (!d?.mulai || sent.current || !now) return;
+    if (!d?.mulai || sent.current || autoSubmitFailed || !now) return;
     if (now >= endAll) {
       sent.current = true;
-      simpan(true).then(() => selesaiKan());
+      setSending(true);
+      simpan(true).then((r) => {
+        if (r?.ok || r?.selesai) {
+          selesaiKan();
+        } else {
+          sent.current = false;
+          setSending(false);
+          setAutoSubmitFailed(true);
+        }
+      });
     }
-  }, [now, endAll, d?.mulai, simpan, selesaiKan]);
+  }, [now, endAll, d?.mulai, autoSubmitFailed, simpan, selesaiKan]);
 
   useEffect(() => { if (d?.selesai) selesaiKan(); }, [d?.selesai, selesaiKan]);
 
@@ -304,6 +334,7 @@ export default function Ujian() {
 
   const setAnswer = (id: string, val: string) => {
     dirty.current = true;
+    dirtyIds.current.add(id);
     setSaving("");
     setAns((prev) => ({ ...prev, [id]: val }));
   };
@@ -334,9 +365,17 @@ export default function Ujian() {
   const lvl = warn ? (warn.n >= 3 ? 3 : warn.n) : 0;
 
   async function kirim() {
+    if (sending) return;
+    setSending(true);
     const r = await simpan(true);
-    if (r?.ok) { sent.current = true; selesaiKan(); }
-    else { setShowConfirm(false); setMsg(r?.error || "Gagal mengirim. Periksa koneksi lalu coba lagi."); }
+    if (r?.ok || r?.selesai) {
+      sent.current = true;
+      selesaiKan();
+    } else {
+      setSending(false);
+      setShowConfirm(false);
+      setMsg(r?.error || "Gagal mengirim. Periksa koneksi lalu coba lagi.");
+    }
   }
 
   return (
@@ -726,7 +765,7 @@ export default function Ujian() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div
             className="fixed inset-0 bg-[#0f172a]/50 backdrop-blur-[1px]"
-            onClick={() => setShowConfirm(false)}
+            onClick={() => !sending && setShowConfirm(false)}
           />
           <div className="relative w-full max-w-xs rounded-[16px] bg-white p-6 text-center shadow-2xl">
             <h3 className="text-base font-bold text-[#0f172a]">Selesaikan Ujian?</h3>
@@ -741,20 +780,60 @@ export default function Ujian() {
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               <button
                 type="button"
+                disabled={sending}
                 onClick={() => setShowConfirm(false)}
-                className="min-h-[42px] rounded-full border border-[#e2e8f0] bg-[#f1f5f9] text-sm font-semibold text-[#334155]"
+                className="min-h-[42px] rounded-full border border-[#e2e8f0] bg-[#f1f5f9] text-sm font-semibold text-[#334155] disabled:opacity-50"
               >
                 Batal
               </button>
               <button
                 type="button"
+                disabled={sending}
                 onClick={kirim}
-                className="min-h-[42px] rounded-full text-sm font-semibold text-white"
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-white disabled:opacity-70"
                 style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
               >
-                Ya, Selesai
+                {sending && (
+                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                )}
+                <span>{sending ? "Mengirim..." : "Ya, Selesai"}</span>
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Gagal Auto-Submit Saat Waktu Habis */}
+      {autoSubmitFailed && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" />
+          <div className="relative w-full max-w-xs rounded-[16px] bg-white p-6 text-center shadow-2xl">
+            <h3 className="text-base font-bold text-[#e11d48]">Waktu Habis — Gagal Mengirim</h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#64748b]">
+              Koneksi sempat terputus saat mengirim jawaban akhir. Jawaban Anda masih aman tersimpan di perangkat ini.
+            </p>
+            <button
+              type="button"
+              disabled={sending}
+              onClick={async () => {
+                if (sending) return;
+                setSending(true);
+                const r = await simpan(true);
+                if (r?.ok || r?.selesai) {
+                  sent.current = true;
+                  selesaiKan();
+                } else {
+                  setSending(false);
+                }
+              }}
+              className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-white shadow-md disabled:opacity-70"
+              style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+            >
+              {sending && (
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              )}
+              <span>{sending ? "Mengirim..." : "Coba Kirim Lagi"}</span>
+            </button>
           </div>
         </div>
       )}

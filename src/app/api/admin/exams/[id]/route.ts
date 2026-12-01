@@ -41,9 +41,19 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
   const existing = await prisma.exam.findUnique({
     where: { id },
-    select: { mulaiAt: true, selesaiAt: true },
+    select: { mulaiAt: true, selesaiAt: true, durasiMenit: true, minMenit: true },
   });
   if (!existing) return Response.json({ error: "Ujian tidak ditemukan" }, { status: 404 });
+
+  const effectiveDurasi =
+    typeof p.data.durasiMenit === "number" ? p.data.durasiMenit : existing.durasiMenit;
+  const effectiveMin =
+    typeof p.data.minMenit === "number" ? p.data.minMenit : existing.minMenit;
+  if (effectiveMin > effectiveDurasi)
+    return Response.json(
+      { error: "Waktu minimal pengerjaan tidak boleh melebihi durasi ujian" },
+      { status: 400 }
+    );
 
   const effectiveStart = Object.prototype.hasOwnProperty.call(data, "mulaiAt")
     ? data.mulaiAt instanceof Date ? data.mulaiAt : null

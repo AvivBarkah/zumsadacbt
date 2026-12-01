@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
 import { loadSession } from "@/lib/session";
@@ -8,6 +9,9 @@ async function saveAnswers(
   examId: string,
   answers: Record<string, string>
 ) {
+  const keys = Object.keys(answers);
+  if (keys.length === 0) return;
+
   const valid = new Set(
     (
       await prisma.question.findMany({
@@ -16,33 +20,49 @@ async function saveAnswers(
       })
     ).map((q) => q.id)
   );
-  const ops = Object.entries(answers)
-    .filter(([qid]) => valid.has(qid))
-    .map(([questionId, jawaban]) =>
-      prisma.answer.upsert({
-        where: { submissionId_questionId: { submissionId, questionId } },
-        create: { submissionId, questionId, jawaban: String(jawaban).slice(0, 10000) },
-        update: { jawaban: String(jawaban).slice(0, 10000) },
-      })
-    );
-  await prisma.$transaction(ops);
+
+  const entries = Object.entries(answers).filter(([qid]) => valid.has(qid));
+  if (entries.length === 0) return;
+
+  const ids = entries.map(() => crypto.randomUUID());
+  const qids = entries.map(([qid]) => qid);
+  const vals = entries.map(([, jawaban]) => String(jawaban).slice(0, 10000));
+
+  // 1 query bulk upsert untuk meringankan beban koneksi database saat banyak siswa bersamaan
+  await prisma.$executeRaw`
+    INSERT INTO "Answer" ("id", "submissionId", "questionId", "jawaban", "updatedAt")
+    SELECT u.id, ${submissionId}, u.qid, u.val, NOW()
+    FROM UNNEST(${ids}::text[], ${qids}::text[], ${vals}::text[]) AS u(id, qid, val)
+    ON CONFLICT ("submissionId", "questionId")
+    DO UPDATE SET "jawaban" = EXCLUDED."jawaban", "updatedAt" = NOW()
+  `;
 }
 
 // Simpan otomatis (autosave) atau kirim akhir.
 export async function POST(req: Request) {
-  const s = await loadSession();
-  if (!s) return Response.json({ error: "Sesi tidak ada" }, { status: 401 });
-  const { sub, exam } = s;
   const body = await req.json().catch(() => ({}));
-  const answers: Record<string, string> = body.answers || {};
+  const kirim = Boolean(body.kirim);
 
-  if (sub.selesai) return Response.json({ selesai: true });
+  const s = await loadSession({ graceMs: kirim ? 15000 : 0 });
+  if (!s) return Response.json({ error: "Sesi tidak ada" }, { status: 401 });
+
+  const { sub, exam, dl } = s;
+  const answers: Record<string, string> =
+    body.answers && typeof body.answers === "object" ? body.answers : {};
+
+  if (sub.selesai) {
+    if (kirim) {
+      (await cookies()).set(STUDENT_COOKIE, "", { path: "/", maxAge: 0 });
+    }
+    return Response.json({ selesai: true });
+  }
 
   await saveAnswers(sub.id, exam.id, answers);
 
-  if (body.kirim) {
-    const elapsed = Date.now() - sub.mulai.getTime();
-    if (elapsed < exam.minMenit * 60000) {
+  if (kirim) {
+    const nowMs = Date.now();
+    const elapsed = nowMs - sub.mulai.getTime();
+    if (nowMs < dl.getTime() && elapsed < exam.minMenit * 60000) {
       return Response.json(
         {
           error: `Ujian baru bisa dikirim setelah ${exam.minMenit} menit pengerjaan.`,
@@ -53,10 +73,11 @@ export async function POST(req: Request) {
     }
     await prisma.submission.update({
       where: { id: sub.id },
-      data: { selesai: new Date() },
+      data: { selesai: nowMs > dl.getTime() ? dl : new Date() },
     });
     (await cookies()).set(STUDENT_COOKIE, "", { path: "/", maxAge: 0 });
     return Response.json({ selesai: true });
   }
+
   return Response.json({ ok: true });
 }
