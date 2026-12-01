@@ -45,6 +45,8 @@ model Exam {
   createdAt      DateTime     @default(now())
   questions      Question[]
   submissions    Submission[]
+
+  @@index([tingkat, isActive])
 }
 
 model Question {
@@ -83,6 +85,7 @@ model Submission {
 
   @@unique([examId, studentId])
   @@unique([examId, deviceId])
+  @@index([deviceId])
 }
 
 model Answer {

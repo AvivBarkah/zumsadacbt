@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { loadSession } from "@/lib/session";
+import { loadSessionLight } from "@/lib/session";
 
 const ALLOWED = new Set([
   "KELUAR",
@@ -11,7 +11,7 @@ const ALLOWED = new Set([
 ]);
 
 export async function POST(req: Request) {
-  const s = await loadSession();
+  const s = await loadSessionLight();
   if (!s) return Response.json({ error: "Sesi tidak ada" }, { status: 401 });
   if (s.sub.selesai) return Response.json({ ok: true });
 

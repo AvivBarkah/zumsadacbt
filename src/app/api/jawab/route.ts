@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
-import { loadSession } from "@/lib/session";
+import { loadSessionLight } from "@/lib/session";
 import { STUDENT_COOKIE } from "@/lib/auth";
 
 async function saveAnswers(
@@ -9,30 +9,19 @@ async function saveAnswers(
   examId: string,
   answers: Record<string, string>
 ) {
-  const keys = Object.keys(answers);
-  if (keys.length === 0) return;
-
-  const valid = new Set(
-    (
-      await prisma.question.findMany({
-        where: { examId },
-        select: { id: true },
-      })
-    ).map((q) => q.id)
-  );
-
-  const entries = Object.entries(answers).filter(([qid]) => valid.has(qid));
+  const entries = Object.entries(answers);
   if (entries.length === 0) return;
 
   const ids = entries.map(() => crypto.randomUUID());
   const qids = entries.map(([qid]) => qid);
   const vals = entries.map(([, jawaban]) => String(jawaban).slice(0, 10000));
 
-  // 1 query bulk upsert untuk meringankan beban koneksi database saat banyak siswa bersamaan
+  // 1 query SQL tunggal: validasi questionId sekaligus bulk upsert jawaban
   await prisma.$executeRaw`
     INSERT INTO "Answer" ("id", "submissionId", "questionId", "jawaban", "updatedAt")
-    SELECT u.id, ${submissionId}, u.qid, u.val, NOW()
+    SELECT u.id, ${submissionId}, q.id, u.val, NOW()
     FROM UNNEST(${ids}::text[], ${qids}::text[], ${vals}::text[]) AS u(id, qid, val)
+    JOIN "Question" q ON q.id = u.qid AND q."examId" = ${examId}
     ON CONFLICT ("submissionId", "questionId")
     DO UPDATE SET "jawaban" = EXCLUDED."jawaban", "updatedAt" = NOW()
   `;
@@ -43,7 +32,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));
   const kirim = Boolean(body.kirim);
 
-  const s = await loadSession({ graceMs: kirim ? 15000 : 0 });
+  const s = await loadSessionLight({ graceMs: kirim ? 15000 : 0 });
   if (!s) return Response.json({ error: "Sesi tidak ada" }, { status: 401 });
 
   const { sub, exam, dl } = s;
