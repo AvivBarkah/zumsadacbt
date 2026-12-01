@@ -2,27 +2,27 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Combobox from "../components/Combobox";
-import { UserPlus } from "lucide-react";
+import { UserPlus, X } from "lucide-react";
 
-type Siswa = { id: string; nama: string; noAbsen: number; jurusan: string };
+type Siswa = { id: string; nama: string; noAbsen: number; jurusan: string; jenisKelamin?: string | null };
 type ExamInfo = { id: string; tingkat: string; judul: string };
 type DeviceSession =
   | { status: "NONE" }
   | {
-      status: "ACTIVE" | "FINISHED";
-      submissionId: string;
-      examJudul: string;
-      nama: string;
-      ruangKelas: string;
-      jurusan: string;
-      nomorPeserta: string;
-      mulai: string;
-      selesai: string | null;
-      swapCount: number;
-      canSwap: boolean;
-      terjawab: number;
-      total: number;
-    };
+    status: "ACTIVE" | "FINISHED";
+    submissionId: string;
+    examJudul: string;
+    nama: string;
+    ruangKelas: string;
+    jurusan: string;
+    nomorPeserta: string;
+    mulai: string;
+    selesai: string | null;
+    swapCount: number;
+    canSwap: boolean;
+    terjawab: number;
+    total: number;
+  };
 type ConflictInfo = {
   submissionId: string;
   mulai: string;
@@ -77,7 +77,7 @@ function KopCard() {
         </div>
       ) : (
         <div className="flex items-center gap-3.5 bg-white px-4 py-3 text-slate-900">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#0d9488] to-[#0f766e] text-sm font-extrabold text-white shadow-sm">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d9488] text-sm font-extrabold text-white shadow-sm">
             NU
           </div>
           <div className="min-w-0 flex-1">
@@ -93,10 +93,7 @@ function KopCard() {
           </div>
         </div>
       )}
-      <div
-        className="px-4 py-2 text-center text-white"
-        style={{ background: "linear-gradient(90deg, #0f766e, #0d9488, #0f766e)" }}
-      >
+      <div className="bg-[#0d9488] px-4 py-2 text-center text-white">
         <p className="text-[11px] font-bold tracking-wide sm:text-xs">
           ASESMEN SUMATIF AKHIR SEMESTER (ASAS) GANJIL
         </p>
@@ -193,6 +190,12 @@ export default function Home() {
         label: s.nama,
         badge: String(s.noAbsen).padStart(2, "0"),
         sub: `Jurusan ${s.jurusan}`,
+        tag:
+          s.jenisKelamin === "L"
+            ? ({ text: "L", tone: "sky" } as const)
+            : s.jenisKelamin === "P"
+            ? ({ text: "P", tone: "rose" } as const)
+            : undefined,
       })),
     [siswa]
   );
@@ -207,8 +210,8 @@ export default function Home() {
     examsForTingkat.length === 1
       ? examsForTingkat[0].id
       : examsForTingkat.some((e) => e.id === selectedExamId)
-      ? selectedExamId
-      : "";
+        ? selectedExamId
+        : "";
   const activeExam = examsForTingkat.find((e) => e.id === effectiveExamId) || null;
 
   const step0Done = Boolean(tingkat);
@@ -300,7 +303,7 @@ export default function Home() {
             : "--:--",
         })
       );
-    } catch {}
+    } catch { }
     router.push("/selesai");
   }
 
@@ -368,11 +371,27 @@ export default function Home() {
     "w-full rounded-xl border-2 border-[#0d9488]/50 bg-white px-3.5 h-[46px] text-base sm:text-sm font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 transition-all duration-150 hover:border-[#0d9488]/80 focus:border-[#0d9488] focus:outline-none focus:ring-4 focus:ring-[#0d9488]/20";
 
   return (
-    <div className="min-h-screen bg-[#f8fafc] text-[#0f172a] lg:grid lg:grid-cols-12">
+    <div className="relative min-h-screen bg-[#f8fafc] text-[#0f172a] lg:grid lg:grid-cols-12">
+      {/* Latar gradasi soft di atas & bawah mobile yang memudar transparan */}
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-80 lg:hidden"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(13, 148, 136, 0.22) 0%, rgba(20, 184, 166, 0.09) 55%, rgba(248, 250, 252, 0) 100%)",
+        }}
+      />
+      <div
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-72 lg:hidden"
+        style={{
+          background:
+            "linear-gradient(0deg, rgba(13, 148, 136, 0.18) 0%, rgba(20, 184, 166, 0.07) 55%, rgba(248, 250, 252, 0) 100%)",
+        }}
+      />
+
       {/* PANEL KIRI: Identitas Sekolah, Kop, Jam WIB & Ujian Aktif */}
-      <aside className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#042f2e] via-[#0a3f3e] to-[#042423] px-4 py-5 text-white sm:px-8 lg:col-span-5 lg:min-h-screen lg:px-10 lg:py-9">
-        {/* Dekorasi Mesh & Pola Grid Halus */}
-        <div className="pointer-events-none absolute inset-0">
+      <aside className="relative z-10 flex flex-col justify-between overflow-hidden px-4 pb-0 pt-4 text-[#0f172a] sm:px-8 lg:col-span-5 lg:min-h-screen lg:bg-[#042f2e] lg:px-10 lg:py-9 lg:text-white">
+        {/* Dekorasi Mesh & Pola Grid Halus (Desktop) */}
+        <div className="pointer-events-none absolute inset-0 hidden lg:block">
           <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-teal-400/15 blur-3xl" />
           <div className="absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" />
           <div
@@ -400,7 +419,7 @@ export default function Home() {
 
             <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white">
               Selamat Menempuh{" "}
-              <span className="bg-gradient-to-r from-teal-200 via-emerald-200 to-amber-200 bg-clip-text text-transparent">
+              <span className="text-teal-300">
                 Ujian Akhir Semester.
               </span>
             </h1>
@@ -421,8 +440,8 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Daftar Ujian Aktif */}
-          <div className="mt-4 lg:mt-7">
+          {/* Daftar Ujian Aktif (Desktop) */}
+          <div className="mt-4 hidden lg:mt-7 lg:block">
             <div className="mb-2 flex items-center justify-between">
               <p className="text-[11px] font-bold uppercase tracking-widest text-teal-200/80">
                 Ujian Aktif Saat Ini
@@ -501,27 +520,19 @@ export default function Home() {
       </aside>
 
       {/* PANEL KANAN: Form Login Peserta */}
-      <main className="relative flex flex-col justify-center px-4 py-6 sm:px-8 lg:col-span-7 lg:min-h-screen lg:px-14 xl:px-20">
+      <main className="relative z-10 flex flex-col justify-center px-4 py-4 sm:px-8 lg:col-span-7 lg:min-h-screen lg:px-14 lg:py-4 xl:px-20">
         <div className="mx-auto w-full max-w-lg">
           <div className="overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-[0_2px_16px_rgba(15,23,42,0.06)]">
-            {/* Garis Aksen Teal */}
-            <div
-              className="h-1.5 w-full"
-              style={{ background: "linear-gradient(90deg, #0d9488, #14b8a6, #059669)" }}
-            />
+            {/* Garis Aksen Teal Atas */}
+            <div className="h-1.5 w-full bg-[#0d9488]" />
 
             <div className="p-5 sm:p-8">
               {sesi && sesi.status !== "NONE" ? (
                 <div>
                   <div className="mb-5 flex items-center gap-3">
                     <div
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-wider text-white shadow-sm"
-                      style={{
-                        background:
-                          sesi.status === "FINISHED"
-                            ? "linear-gradient(135deg, #059669, #10b981)"
-                            : "linear-gradient(135deg, #0d9488, #0f766e)",
-                      }}
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-wider text-white shadow-sm ${sesi.status === "FINISHED" ? "bg-[#059669]" : "bg-[#0d9488]"
+                        }`}
                     >
                       {sesi.status === "FINISHED" ? "✓" : "CBT"}
                     </div>
@@ -567,7 +578,7 @@ export default function Home() {
                         disabled={sesiBusy}
                         onClick={lanjutkanUjian}
                         className="group flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99] disabled:opacity-60"
-                        style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                        style={{ background: "#0d9488" }}
                       >
                         {sesiBusy && (
                           <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -617,316 +628,305 @@ export default function Home() {
                 </div>
               ) : (
                 <>
-              {/* Header Form */}
-              <div className="mb-6">
-                <div className="flex items-center gap-3">
-                  <div
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold tracking-wider text-white shadow-sm"
-                    style={{ background: "linear-gradient(135deg, #0d9488, #0f766e)" }}
-                  >
-                    CBT
-                  </div>
-                  <div>
-                    <h2 className="text-lg font-extrabold tracking-tight text-[#0f172a] sm:text-xl">
-                      Identitas Peserta Ujian
-                    </h2>
-                    <p className="text-xs text-[#64748b]">
-                      Lengkapi 3 langkah di bawah untuk memulai ujian
-                    </p>
-                  </div>
-                </div>
-
-                {/* Progress Stepper Kompak */}
-                <div className="mt-5 overflow-hidden rounded-xl border border-[#0d9488]/25 bg-[#f0fdfa]/60">
-                  <div className="flex items-center justify-between px-4 py-2.5">
-                    {[
-                      { num: 1, label: "Tingkat", done: step0Done },
-                      { num: 2, label: "Ruang", done: step1Done },
-                      { num: 3, label: "Nama", done: step2Done },
-                    ].map((step) => (
-                      <div key={step.num} className="flex items-center gap-1.5">
-                        <span
-                          className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
-                            step.done
-                              ? "bg-[#0d9488] text-white"
-                              : "border border-[#0d9488]/35 bg-white text-[#0f766e]"
-                          }`}
-                        >
-                          {step.done ? "✓" : step.num}
-                        </span>
-                        <span
-                          className={`text-xs font-semibold ${
-                            step.done ? "text-[#0f766e]" : "text-slate-600"
-                          }`}
-                        >
-                          {step.label}
-                        </span>
+                  {/* Header Form */}
+                  <div className="mb-6">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0d9488] text-xs font-extrabold tracking-wider text-white shadow-sm">
+                        CBT
                       </div>
-                    ))}
-                  </div>
-                  <div className="h-1 w-full bg-[#0d9488]/15">
-                    <div
-                      className="h-full transition-all duration-300"
-                      style={{
-                        width: `${([step0Done, step1Done, step2Done].filter(Boolean).length / 3) * 100}%`,
-                        background: "linear-gradient(90deg, #0d9488, #14b8a6)",
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <form onSubmit={handleFormSubmit} className="space-y-4">
-                {/* 1. PILIH TINGKAT (XI / XII) — Segmented Control */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Tingkat Kelas
-                  </label>
-                  <div className="grid h-[46px] grid-cols-2 gap-1 rounded-xl border border-[#0d9488]/40 bg-[#f0fdfa] p-1">
-                    {(["XI", "XII"] as const).map((t) => {
-                      const active = tingkat === t;
-                      return (
-                        <button
-                          key={t}
-                          type="button"
-                          onClick={() => {
-                            setTingkat(t);
-                            setK("");
-                            setSid("");
-                            setM((prev) => ({ ...prev, ruangKelas: "" }));
-                          }}
-                          className={`flex h-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-2 text-xs font-bold whitespace-nowrap transition-all select-none ${
-                            active
-                              ? "border-[#0d9488] text-white shadow-sm"
-                              : "border-transparent bg-transparent text-[#0f766e] hover:bg-white/70"
-                          }`}
-                          style={
-                            active
-                              ? { background: "linear-gradient(135deg, #0d9488, #14b8a6)" }
-                              : undefined
-                          }
-                        >
-                          <span
-                            className={`flex h-5 w-6 items-center justify-center rounded-md text-[11px] font-extrabold ${
-                              active ? "bg-white/20 text-white" : "bg-white text-[#0f766e]"
-                            }`}
-                          >
-                            {t}
-                          </span>
-                          <span>Kelas {t}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 2. RUANG KELAS */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Ruang Kelas
-                  </label>
-                  <Combobox
-                    options={kelasOptions}
-                    value={manual ? m.ruangKelas : k}
-                    disabled={!tingkat}
-                    onChange={(val) =>
-                      manual ? setM({ ...m, ruangKelas: val }) : setK(val)
-                    }
-                    placeholder={
-                      tingkat
-                        ? `Pilih ruang ${tingkat}...`
-                        : "Pilih tingkat dulu"
-                    }
-                    searchPlaceholder={`Cari ruang (${tingkat || "XI"}-A, ${tingkat || "XI"}-B)...`}
-                  />
-                </div>
-
-                {/* 3. NAMA LENGKAP ATAU INPUT MANUAL */}
-                {!manual ? (
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
-                      Nama Lengkap
-                    </label>
-
-                    <Combobox
-                      options={siswaOptions}
-                      value={sid}
-                      onChange={setSid}
-                      disabled={!k || loadingSiswa}
-                      placeholder={
-                        !k
-                          ? "Pilih ruang dulu"
-                          : loadingSiswa
-                          ? "Memuat siswa..."
-                          : "Cari / pilih nama..."
-                      }
-                      searchPlaceholder="Ketik nama atau absen..."
-                      emptyText="Nama tidak ditemukan di ruang ini"
-                      footerAction={{
-                        label: "DAFTAR MANUAL",
-                        onClick: () => setManualInfo(true),
-                      }}
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => setManualInfo(true)}
-                      className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-[#0d9488]/60 bg-[#f0fdfa] px-3.5 py-2.5 text-xs font-bold text-[#0f766e] shadow-xs transition hover:border-[#0d9488] hover:bg-[#ccfbf1]/70"
-                    >
-                      <UserPlus className="h-4 w-4 shrink-0" />
-                      <span>Daftar Manual</span>
-                    </button>
-
-                    {/* Kartu Identitas Siswa Terpilih */}
-                    {pilih && (
-                      <div className="mt-3.5 overflow-hidden rounded-2xl border border-[#99f6e4] bg-gradient-to-r from-[#f0fdfa] via-white to-emerald-50/50 p-3.5 shadow-sm">
-                        <div className="flex items-center gap-3.5">
-                          <div
-                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white shadow-sm"
-                            style={{ background: "linear-gradient(135deg, #0d9488, #0f766e)" }}
-                          >
-                            {pilih.nama
-                              .split(" ")
-                              .slice(0, 2)
-                              .map((w) => w[0])
-                              .join("")
-                              .toUpperCase()}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <p className="truncate text-sm font-bold text-[#0f172a]">
-                                {pilih.nama}
-                              </p>
-                              <svg className="h-4 w-4 shrink-0 text-[#0d9488]" viewBox="0 0 20 20" fill="currentColor">
-                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                              </svg>
-                            </div>
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-600">
-                              <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-[#0f766e] shadow-sm ring-1 ring-teal-200/80">
-                                {k}
-                              </span>
-                              <span className="rounded-md bg-white px-2 py-0.5 shadow-sm ring-1 ring-slate-200/70">
-                                Absen {String(pilih.noAbsen).padStart(2, "0")}
-                              </span>
-                              <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200/70">
-                                {pilih.jurusan}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
+                      <div>
+                        <h2 className="text-lg font-extrabold tracking-tight text-[#0f172a] sm:text-xl">
+                          Login Peserta Ujian
+                        </h2>
+                        <p className="text-xs text-[#64748b]">
+                          Lengkapi 3 langkah untuk memulai ujian
+                        </p>
                       </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-3.5 rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
-                    <div className="flex items-center justify-between border-b border-amber-200/60 pb-2.5">
-                      <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-800">
-                        <span className="h-2 w-2 rounded-full bg-amber-500" />
-                        Input Data Manual
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setManual(false)}
-                        className="text-xs font-semibold text-[#0d9488] hover:underline"
-                      >
-                        ← Kembali ke daftar
-                      </button>
                     </div>
 
+                    {/* Progress Stepper Kompak */}
+                    <div className="mt-5 overflow-hidden rounded-xl border border-[#0d9488]/50 bg-[#f0fdfa]/60">
+                      <div className="flex items-center justify-between px-4 py-2.5">
+                        {[
+                          { num: 1, label: "Tingkat", done: step0Done },
+                          { num: 2, label: "Ruang", done: step1Done },
+                          { num: 3, label: "Nama", done: step2Done },
+                        ].map((step) => (
+                          <div key={step.num} className="flex items-center gap-1.5">
+                            <span
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${step.done
+                                ? "bg-[#0d9488] text-white"
+                                : "border border-[#0d9488]/35 bg-white text-[#0f766e]"
+                                }`}
+                            >
+                              {step.done ? "✓" : step.num}
+                            </span>
+                            <span
+                              className={`text-xs font-semibold ${step.done ? "text-[#0f766e]" : "text-slate-600"
+                                }`}
+                            >
+                              {step.label}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="h-1 w-full bg-[#0d9488]/15">
+                        <div
+                          className="h-full bg-[#0d9488] transition-all duration-300"
+                          style={{
+                            width: `${([step0Done, step1Done, step2Done].filter(Boolean).length / 3) * 100}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleFormSubmit} className="space-y-4">
+                    {/* 1. PILIH TINGKAT (XI / XII) — Segmented Control */}
                     <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Nama Lengkap
+                      <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                        Tingkat Kelas
                       </label>
-                      <input
-                        className={inputBase}
-                        placeholder="Masukkan nama lengkap Anda"
-                        value={m.nama}
-                        onChange={(e) => setM({ ...m, nama: e.target.value })}
+                      <div className="grid h-[46px] grid-cols-2 gap-1 rounded-xl border-2 border-[#0d9488]/50 bg-[#f0fdfa] p-1">
+                        {(["XI", "XII"] as const).map((t) => {
+                          const active = tingkat === t;
+                          return (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => {
+                                setTingkat(t);
+                                setK("");
+                                setSid("");
+                                setM((prev) => ({ ...prev, ruangKelas: "" }));
+                              }}
+                              className={`flex h-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-2 text-xs font-bold whitespace-nowrap transition-all select-none ${active
+                                ? "border-[#aed0cd] bg-[#0d9488] text-white shadow-sm"
+                                : "border-transparent bg-transparent text-[#0f766e] hover:bg-white/70"
+                                }`}
+                            >
+                              <span
+                                className={`flex h-5 w-6 items-center justify-center rounded-md text-[11px] font-extrabold ${active ? "bg-white/20 text-white" : "bg-white text-[#0f766e]"
+                                  }`}
+                              >
+                                {t}
+                              </span>
+                              <span>Kelas {t}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* 2. RUANG KELAS */}
+                    <div>
+                      <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                        Ruang Kelas
+                      </label>
+                      <Combobox
+                        options={kelasOptions}
+                        value={manual ? m.ruangKelas : k}
+                        disabled={!tingkat}
+                        onChange={(val) =>
+                          manual ? setM({ ...m, ruangKelas: val }) : setK(val)
+                        }
+                        placeholder={
+                          tingkat
+                            ? `Pilih ruang ${tingkat}...`
+                            : "Pilih tingkat dulu"
+                        }
+                        searchPlaceholder={`Cari ruang (${tingkat || "XI"}-A, ${tingkat || "XI"}-B)...`}
                       />
                     </div>
 
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-                        Jurusan
-                      </label>
-                      <select
-                        className={inputBase}
-                        value={m.jurusan}
-                        onChange={(e) => setM({ ...m, jurusan: e.target.value })}
-                      >
-                        <option value="">-- Pilih --</option>
-                        {["TSM", "TKR", "TKJ", "BISDIG", "DKV", "DPB"].map((j) => (
-                          <option key={j} value={j}>{j}</option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                )}
+                    {/* 3. NAMA LENGKAP ATAU INPUT MANUAL */}
+                    {!manual ? (
+                      <div>
+                        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                          Nama Lengkap
+                        </label>
 
-                {/* PILIHAN MATA PELAJARAN (Muncul otomatis jika > 1 ujian terbuka bersamaan) */}
-                {examsForTingkat.length > 1 && (
-                  <div>
-                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
-                      Mata Pelajaran / Ujian
-                    </label>
-                    <select
-                      className={inputBase}
-                      value={effectiveExamId}
-                      onChange={(e) => setSelectedExamId(e.target.value)}
+                        <Combobox
+                          options={siswaOptions}
+                          value={sid}
+                          onChange={setSid}
+                          disabled={!k || loadingSiswa}
+                          placeholder={
+                            !k
+                              ? "Pilih ruang dulu"
+                              : loadingSiswa
+                                ? "Memuat siswa..."
+                                : "Cari / pilih nama..."
+                          }
+                          searchPlaceholder="Ketik nama atau absen..."
+                          emptyText="Nama tidak ditemukan di ruang ini"
+                          footerAction={{
+                            label: "DAFTAR MANUAL",
+                            onClick: () => setManualInfo(true),
+                          }}
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => setManualInfo(true)}
+                          className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-amber-400/90 bg-amber-50/80 px-3.5 py-2.5 text-xs font-bold text-amber-800 shadow-xs transition hover:border-amber-500 hover:bg-amber-100/70"
+                        >
+                          <UserPlus className="h-4 w-4 shrink-0" />
+                          <span>Daftar Manual</span>
+                        </button>
+
+                        {/* Kartu Identitas Siswa Terpilih */}
+                        {pilih && (
+                          <div className="mt-3.5 overflow-hidden rounded-2xl border border-[#99f6e4] bg-[#f0fdfa] p-3.5 shadow-sm">
+                            <div className="flex items-center gap-3.5">
+                              <div
+                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold shadow-sm ${
+                                  pilih.jenisKelamin === "L"
+                                    ? "border-2 border-sky-300 bg-sky-50 text-sky-700"
+                                    : pilih.jenisKelamin === "P"
+                                    ? "border-2 border-rose-300 bg-rose-50 text-rose-700"
+                                    : "bg-[#0d9488] text-white"
+                                }`}
+                              >
+                                {pilih.nama
+                                  .split(" ")
+                                  .slice(0, 2)
+                                  .map((w) => w[0])
+                                  .join("")
+                                  .toUpperCase()}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <p className="truncate text-sm font-bold text-[#0f172a]">
+                                    {pilih.nama}
+                                  </p>
+                                  <svg className="h-4 w-4 shrink-0 text-[#0d9488]" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                                  </svg>
+                                </div>
+                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                                  <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-[#0f766e] shadow-sm ring-1 ring-teal-200/80">
+                                    {k}
+                                  </span>
+                                  <span className="rounded-md bg-white px-2 py-0.5 shadow-sm ring-1 ring-slate-200/70">
+                                    Absen {String(pilih.noAbsen).padStart(2, "0")}
+                                  </span>
+                                  <span className="rounded-md bg-white px-2 py-0.5 font-semibold text-slate-800 shadow-sm ring-1 ring-slate-200/70">
+                                    {pilih.jurusan}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-3.5 rounded-2xl border-2 border-dashed border-amber-400/90 bg-amber-50/80 p-4">
+                        <div className="flex items-center justify-between border-b border-amber-300/60 pb-2.5">
+                          <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-800">
+                            <span className="h-2 w-2 rounded-full bg-amber-500" />
+                            Input Data Manual
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setManual(false)}
+                            title="Kembali ke daftar"
+                            aria-label="Kembali ke daftar"
+                            className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-300/80 bg-white/80 text-amber-800 transition hover:bg-amber-100"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                            Nama Lengkap
+                          </label>
+                          <input
+                            className={inputBase}
+                            placeholder="Masukkan nama lengkap Anda"
+                            value={m.nama}
+                            onChange={(e) => setM({ ...m, nama: e.target.value })}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                            Jurusan
+                          </label>
+                          <Combobox
+                            searchable={false}
+                            options={["TSM", "TKR", "TKJ", "BISDIG", "DKV", "DPB"].map((j) => ({
+                              value: j,
+                              label: j,
+                            }))}
+                            value={m.jurusan}
+                            onChange={(val) => setM({ ...m, jurusan: val })}
+                            placeholder="-- Pilih Jurusan --"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* PILIHAN MATA PELAJARAN (Muncul otomatis jika > 1 ujian terbuka bersamaan) */}
+                    {examsForTingkat.length > 1 && (
+                      <div>
+                        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                          Mata Pelajaran / Ujian
+                        </label>
+                        <Combobox
+                          searchable={false}
+                          options={examsForTingkat.map((ex) => ({
+                            value: ex.id,
+                            label: ex.judul,
+                            badge: ex.tingkat,
+                          }))}
+                          value={effectiveExamId}
+                          onChange={setSelectedExamId}
+                          placeholder="-- Pilih Ujian --"
+                        />
+                      </div>
+                    )}
+
+                    {err && (
+                      <div className="flex items-start gap-2.5 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 py-3 text-xs font-medium text-[#e11d48]">
+                        <svg className="mt-0.5 h-4 w-4 shrink-0 text-[#e11d48]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>{err}</span>
+                      </div>
+                    )}
+
+                    {!loadingInit && examsForTingkat.length === 0 && (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900">
+                        Belum ada jadwal ujian yang terbuka untuk Kelas {tingkat} saat ini.
+                      </div>
+                    )}
+
+                    {/* Tombol Mulai Ujian */}
+                    <button
+                      type="submit"
+                      disabled={!canSubmit}
+                      className="group mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-5 py-3.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition-all duration-150 hover:bg-[#0f766e] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
                     >
-                      <option value="">-- Pilih Ujian --</option>
-                      {examsForTingkat.map((ex) => (
-                        <option key={ex.id} value={ex.id}>
-                          {ex.judul}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-
-                {err && (
-                  <div className="flex items-start gap-2.5 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 py-3 text-xs font-medium text-[#e11d48]">
-                    <svg className="mt-0.5 h-4 w-4 shrink-0 text-[#e11d48]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>{err}</span>
-                  </div>
-                )}
-
-                {/* Tombol Mulai Ujian */}
-                <button
-                  type="submit"
-                  disabled={!canSubmit}
-                  className="group mt-2 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition-all duration-150 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
-                  style={
-                    canSubmit
-                      ? { background: "linear-gradient(135deg, #0d9488, #14b8a6)" }
-                      : undefined
-                  }
-                >
-                  <span>Mulai Ujian</span>
-                  <svg
-                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 group-disabled:translate-x-0"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2.5}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </button>
-              </form>
+                      <span>Mulai Ujian</span>
+                      <svg
+                        className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 group-disabled:translate-x-0"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2.5}
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                      </svg>
+                    </button>
+                  </form>
                 </>
               )}
             </div>
-          </div>
 
-          {/* Catatan Pengawasan (Mobile) */}
-          <div className="mt-4 flex items-center justify-center gap-2 px-2 text-center text-xs text-[#64748b] lg:hidden">
-            <svg className="h-4 w-4 shrink-0 text-[#0d9488]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-            </svg>
-            <span>Pindah tab atau aplikasi tercatat otomatis.</span>
+            {/* Garis Aksen Teal Bawah */}
+            <div className="h-1.5 w-full bg-[#0d9488]" />
           </div>
         </div>
       </main>
@@ -941,7 +941,7 @@ export default function Home() {
           <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
             <div
               className="shrink-0 px-6 py-5 text-white"
-              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
+              style={{ background: "#0d9488" }}
             >
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
               <div className="flex items-center justify-between">
@@ -1036,7 +1036,7 @@ export default function Home() {
                   disabled={busy || !acknowledged}
                   onClick={mulai}
                   className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition disabled:opacity-60"
-                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  style={{ background: "#0d9488" }}
                 >
                   {busy && (
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -1059,7 +1059,7 @@ export default function Home() {
           <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
             <div
               className="shrink-0 px-6 py-5 text-white"
-              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
+              style={{ background: "#0d9488" }}
             >
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
               <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
@@ -1140,7 +1140,7 @@ export default function Home() {
                     disabled={swapBusy}
                     onClick={mintaKodeTukar}
                     className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition disabled:opacity-60"
-                    style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                    style={{ background: "#0d9488" }}
                   >
                     {swapBusy ? "Membuat..." : "Minta Kode Tukar"}
                   </button>
@@ -1151,7 +1151,7 @@ export default function Home() {
                     disabled={swapBusy}
                     onClick={masukSetelahTukar}
                     className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition disabled:opacity-60"
-                    style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                    style={{ background: "#0d9488" }}
                   >
                     {swapBusy ? "Memeriksa..." : "Masuk Sekarang"}
                   </button>
@@ -1172,7 +1172,7 @@ export default function Home() {
           <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
             <div
               className="shrink-0 px-6 py-5 text-white"
-              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
+              style={{ background: "#0d9488" }}
             >
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
               <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
@@ -1218,7 +1218,7 @@ export default function Home() {
                   type="submit"
                   disabled={swapBusy || swapInput.length !== 4}
                   className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition disabled:opacity-50"
-                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  style={{ background: "#0d9488" }}
                 >
                   {swapBusy ? "Memproses..." : "Lepas Perangkat"}
                 </button>
@@ -1238,7 +1238,7 @@ export default function Home() {
           <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
             <div
               className="shrink-0 px-6 py-5 text-white"
-              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
+              style={{ background: "#0d9488" }}
             >
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
               <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
@@ -1279,7 +1279,7 @@ export default function Home() {
                     setManual(true);
                   }}
                   className="flex items-center justify-center rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition"
-                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  style={{ background: "#0d9488" }}
                 >
                   Lanjut Manual
                 </button>

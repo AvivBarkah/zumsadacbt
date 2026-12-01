@@ -7,6 +7,7 @@ export type ComboboxOption = {
   label: string;
   sub?: string;
   badge?: string;
+  tag?: { text: string; tone?: "sky" | "rose" | "teal" };
 };
 
 type Props = {
@@ -17,6 +18,7 @@ type Props = {
   searchPlaceholder?: string;
   disabled?: boolean;
   emptyText?: string;
+  searchable?: boolean;
   footerAction?: { label: string; onClick: () => void };
 };
 
@@ -28,6 +30,7 @@ export default function Combobox({
   searchPlaceholder = "Ketik untuk mencari...",
   disabled = false,
   emptyText = "Data tidak ditemukan",
+  searchable = true,
   footerAction,
 }: Props) {
   const [open, setOpen] = useState(false);
@@ -72,14 +75,16 @@ export default function Combobox({
       return;
     }
     const isMobile = window.innerWidth < 768;
-    const rafId = window.requestAnimationFrame(() => {
-      inputRef.current?.focus({ preventScroll: true });
-    });
+    const rafId = searchable
+      ? window.requestAnimationFrame(() => {
+          inputRef.current?.focus({ preventScroll: true });
+        })
+      : 0;
     const scrollTimer = window.setTimeout(
       () => {
         rootRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       },
-      isMobile ? 160 : 10
+      searchable && isMobile ? 160 : 10
     );
 
     const vv = window.visualViewport;
@@ -92,18 +97,18 @@ export default function Combobox({
         setOpen(false);
       }
     };
-    if (isMobile && vv) {
+    if (searchable && isMobile && vv) {
       vv.addEventListener("resize", onVvResize);
     }
 
     return () => {
-      window.cancelAnimationFrame(rafId);
+      if (rafId) window.cancelAnimationFrame(rafId);
       window.clearTimeout(scrollTimer);
-      if (isMobile && vv) {
+      if (searchable && isMobile && vv) {
         vv.removeEventListener("resize", onVvResize);
       }
     };
-  }, [open]);
+  }, [open, searchable]);
 
   function handleKeyDown(e: React.KeyboardEvent) {
     if (!open) return;
@@ -129,7 +134,7 @@ export default function Combobox({
         disabled={disabled}
         onClick={() => !disabled && setOpen((o) => !o)}
         className={`flex h-[46px] w-full items-center justify-between gap-2 rounded-xl border-2 px-3.5 text-left text-sm transition ${disabled
-          ? "cursor-not-allowed border-[#0d9488]/30 bg-[#f0fdfa]/50 text-slate-500"
+          ? "cursor-not-allowed border-[#0d9488]/50 bg-[#f0fdfa]/50 text-slate-500"
           : open
             ? "border-[#0d9488] bg-white ring-4 ring-[#0d9488]/20"
             : "border-[#0d9488]/50 bg-white hover:border-[#0d9488]/80"
@@ -176,6 +181,7 @@ export default function Combobox({
       {open && (
         <div className="mt-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg md:absolute md:left-0 md:right-0 md:z-40 md:shadow-xl">
           {/* Search Input */}
+          {searchable && (
           <div className="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-2">
             <svg
               className="h-4 w-4 shrink-0 text-slate-400"
@@ -220,6 +226,7 @@ export default function Combobox({
               </button>
             )}
           </div>
+          )}
 
           {/* Options List */}
           <ul className="max-h-60 overflow-y-auto p-1.5">
@@ -263,17 +270,32 @@ export default function Combobox({
                           )}
                         </div>
                       </div>
-                      {isSelected && (
-                        <svg
-                          className="h-4 w-4 shrink-0 text-teal-600"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          stroke="currentColor"
-                          strokeWidth={2.5}
-                        >
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                      )}
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        {opt.tag && (
+                          <span
+                            className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${
+                              opt.tag.tone === "sky"
+                                ? "border-sky-200 bg-sky-50 text-sky-700"
+                                : opt.tag.tone === "rose"
+                                ? "border-rose-200 bg-rose-50 text-rose-700"
+                                : "border-teal-200 bg-teal-50 text-teal-700"
+                            }`}
+                          >
+                            {opt.tag.text}
+                          </span>
+                        )}
+                        {isSelected && (
+                          <svg
+                            className="h-4 w-4 shrink-0 text-teal-600"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                            strokeWidth={2.5}
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                          </svg>
+                        )}
+                      </div>
                     </button>
                   </li>
                 );

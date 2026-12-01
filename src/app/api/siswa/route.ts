@@ -7,7 +7,7 @@ export async function GET(req: Request) {
   const siswa = await prisma.student.findMany({
     where: { ruangKelas: kelas },
     orderBy: { noAbsen: "asc" },
-    select: { id: true, nama: true, noAbsen: true, jurusan: true },
+    select: { id: true, nama: true, noAbsen: true, jurusan: true, jenisKelamin: true },
   });
   return Response.json({ siswa });
 }
