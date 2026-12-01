@@ -428,7 +428,7 @@ export default function Ujian() {
   return (
     <div className="min-h-screen bg-[#f8fafc] text-[#0f172a] select-none">
       {/* Minimalist Mobile App Topbar (60px, True Center — .cbt-topbar) */}
-      <nav className="sticky top-0 z-30 flex h-[60px] items-center justify-center border-b border-[#e2e8f0] bg-white/95 px-4 shadow-[0_1px_8px_rgba(15,23,42,0.04)] backdrop-blur-md">
+      <nav className="sticky top-0 z-30 flex h-[60px] items-center justify-center border-b border-[#e2e8f0] bg-white/95 px-4 shadow-[0_1px_8px_rgba(15,23,42,0.04)] sm:backdrop-blur-md">
         <div className="w-full max-w-[820px] text-center leading-tight">
           <div className="truncate text-[15px] font-bold tracking-[-0.01em] text-[#0f172a]">
             ASAS SMKS NU 2 KEDUNGPRING
@@ -634,7 +634,7 @@ export default function Ujian() {
       </section>
 
       {/* Sticky Thumb-Zone Bottom Navigation Dock (.cbt-sticky-dock) */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e2e8f0] bg-white/95 px-3.5 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(15,23,42,0.06)] backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e2e8f0] bg-white/95 px-3.5 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(15,23,42,0.06)] sm:backdrop-blur-md">
         <div className="mx-auto flex max-w-[820px] items-center justify-between gap-2">
           {/* Sebelumnya (.cbt-dock-prev) */}
           <button
@@ -846,7 +846,7 @@ export default function Ujian() {
       {showConfirm && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
           <div
-            className="fixed inset-0 bg-[#0f172a]/55 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#0f172a]/55 sm:backdrop-blur-xs"
             onClick={() => !sending && setShowConfirm(false)}
           />
           <div className="relative flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl sm:rounded-[20px]">
@@ -982,7 +982,7 @@ export default function Ujian() {
       {/* Modal Gagal Auto-Submit Saat Waktu Habis */}
       {autoSubmitFailed && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" />
+          <div className="fixed inset-0 bg-slate-950/65 sm:backdrop-blur-sm" />
           <div className="relative w-full max-w-xs rounded-[16px] bg-white p-6 text-center shadow-2xl">
             <h3 className="text-base font-bold text-[#e11d48]">Waktu Habis — Gagal Mengirim</h3>
             <p className="mt-2 text-xs leading-relaxed text-[#64748b]">
@@ -1017,7 +1017,7 @@ export default function Ujian() {
       {/* Prompt Masuk Layar Penuh */}
       {fsPrompt && !warn && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" />
+          <div className="fixed inset-0 bg-slate-950/65 sm:backdrop-blur-sm" />
           <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
             <div
               className="px-6 py-5 text-white"
@@ -1056,7 +1056,7 @@ export default function Ujian() {
         const meta = WARN_COPY[warn.tipe];
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="fixed inset-0 bg-slate-950/65 backdrop-blur-sm" />
+            <div className="fixed inset-0 bg-slate-950/65 sm:backdrop-blur-sm" />
             <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
               <div
                 className="px-6 py-4 text-white"

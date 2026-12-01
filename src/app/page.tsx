@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Combobox from "../components/Combobox";
 import { UserPlus, X } from "lucide-react";
@@ -149,13 +149,24 @@ export default function Home() {
       .finally(() => setLoadingInit(false));
   }, []);
 
+  const siswaCacheRef = useRef<Record<string, Siswa[]>>({});
+
   useEffect(() => {
     setSid("");
     if (!k) return setSiswa([]);
+    const cached = siswaCacheRef.current[k];
+    if (cached) {
+      setSiswa(cached);
+      return;
+    }
     setLoadingSiswa(true);
     fetch("/api/siswa?kelas=" + encodeURIComponent(k))
       .then((r) => r.json())
-      .then((d) => setSiswa(d.siswa || []))
+      .then((d) => {
+        const list = d.siswa || [];
+        siswaCacheRef.current[k] = list;
+        setSiswa(list);
+      })
       .finally(() => setLoadingSiswa(false));
   }, [k]);
 
@@ -949,7 +960,7 @@ export default function Home() {
       {konfirm && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
           <div
-            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 touch-none bg-slate-950/65 sm:bg-slate-950/60 sm:backdrop-blur-sm"
             onClick={() => !busy && setKonfirm(false)}
           />
           <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
@@ -1067,7 +1078,7 @@ export default function Home() {
       {conflict && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
           <div
-            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 touch-none bg-slate-950/65 sm:bg-slate-950/60 sm:backdrop-blur-sm"
             onClick={() => !swapBusy && setConflict(null)}
           />
           <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
@@ -1180,7 +1191,7 @@ export default function Home() {
       {showSwapSheet && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
           <div
-            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 touch-none bg-slate-950/65 sm:bg-slate-950/60 sm:backdrop-blur-sm"
             onClick={() => !swapBusy && setShowSwapSheet(false)}
           />
           <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
@@ -1246,7 +1257,7 @@ export default function Home() {
       {manualInfo && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
           <div
-            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 touch-none bg-slate-950/65 sm:bg-slate-950/60 sm:backdrop-blur-sm"
             onClick={() => setManualInfo(false)}
           />
           <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
@@ -1306,7 +1317,7 @@ export default function Home() {
       {noExamModal && (
         <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
           <div
-            className="fixed inset-0 touch-none bg-slate-950/60 backdrop-blur-sm"
+            className="fixed inset-0 touch-none bg-slate-950/65 sm:bg-slate-950/60 sm:backdrop-blur-sm"
             onClick={() => setNoExamModal(false)}
           />
           <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
