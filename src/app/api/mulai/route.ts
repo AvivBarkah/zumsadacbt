@@ -12,7 +12,8 @@ const Body = z.object({
     ruangKelas: z.string().trim().min(1),
     jurusan: z.string().trim().min(2),
   }).optional(),
-  nomorPeserta: z.string().trim().min(1, "Nomor peserta wajib diisi").max(40),
+  examId: z.string().min(1).optional(),
+  nomorPeserta: z.string().trim().max(40).optional(),
   acknowledged: z.boolean().refine((value) => value, "Konfirmasi identitas wajib dicentang"),
 });
 
@@ -21,7 +22,7 @@ export async function POST(req: Request) {
   if (!parsed.success)
     return Response.json({ error: parsed.error.issues[0]?.message || "Data tidak valid" }, { status: 400 });
 
-  const { studentId, manual, nomorPeserta } = parsed.data;
+  const { studentId, manual, examId, nomorPeserta: rawNomor } = parsed.data;
   let student = null;
 
   if (studentId) {
@@ -61,6 +62,7 @@ export async function POST(req: Request) {
   let exam = tingkat
     ? await prisma.exam.findFirst({
         where: {
+          ...(examId ? { id: examId } : {}),
           tingkat,
           isActive: true,
           AND: [
@@ -106,18 +108,25 @@ export async function POST(req: Request) {
     return Response.json({ error: `Jadwal ujian telah berakhir pada ${exam.selesaiAt.toLocaleString("id-ID")}.` }, { status: 403 });
   }
 
-  const nomorDipakai = await prisma.submission.findFirst({
-    where: {
-      examId: exam.id,
-      nomorPeserta,
-      NOT: { studentId: student.id },
-    },
-  });
-  if (nomorDipakai) {
-    return Response.json(
-      { error: "Nomor peserta ini sudah digunakan oleh peserta lain pada ujian ini." },
-      { status: 409 }
-    );
+  const nomorPeserta =
+    rawNomor && rawNomor.length > 0
+      ? rawNomor
+      : `${student.ruangKelas}-${String(student.noAbsen).padStart(2, "0")}`;
+
+  if (rawNomor && rawNomor.length > 0) {
+    const nomorDipakai = await prisma.submission.findFirst({
+      where: {
+        examId: exam.id,
+        nomorPeserta,
+        NOT: { studentId: student.id },
+      },
+    });
+    if (nomorDipakai) {
+      return Response.json(
+        { error: "Nomor peserta ini sudah digunakan oleh peserta lain pada ujian ini." },
+        { status: 409 }
+      );
+    }
   }
 
   const c = await cookies();
@@ -165,7 +174,7 @@ export async function POST(req: Request) {
     }
     if (!sub.deviceId) {
       sub = await prisma.submission.update({ where: { id: sub.id }, data: { deviceId, nomorPeserta } });
-    } else if (sub.nomorPeserta !== nomorPeserta) {
+    } else if (rawNomor && rawNomor.length > 0 && sub.nomorPeserta !== nomorPeserta) {
       return Response.json(
         { error: "Nomor peserta tidak sesuai dengan nomor yang terdaftar pada identitas ini." },
         { status: 409 }

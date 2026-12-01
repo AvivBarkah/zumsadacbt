@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Combobox from "../components/Combobox";
 
 type Siswa = { id: string; nama: string; noAbsen: number; jurusan: string };
-type ExamInfo = { tingkat: string; judul: string };
+type ExamInfo = { id: string; tingkat: string; judul: string };
 type DeviceSession =
   | { status: "NONE" }
   | {
@@ -118,7 +118,7 @@ export default function Home() {
   const [sid, setSid] = useState("");
   const [manual, setManual] = useState(false);
   const [m, setM] = useState({ nama: "", ruangKelas: "", jurusan: "" });
-  const [nomor, setNomor] = useState("");
+  const [selectedExamId, setSelectedExamId] = useState("");
   const [konfirm, setKonfirm] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [err, setErr] = useState("");
@@ -195,14 +195,26 @@ export default function Home() {
 
   const pilih = siswa.find((s) => s.id === sid);
 
+  const examsForTingkat = useMemo(
+    () => exams.filter((e) => e.tingkat === tingkat),
+    [exams, tingkat]
+  );
+  const effectiveExamId =
+    examsForTingkat.length === 1
+      ? examsForTingkat[0].id
+      : examsForTingkat.some((e) => e.id === selectedExamId)
+      ? selectedExamId
+      : "";
+  const activeExam = examsForTingkat.find((e) => e.id === effectiveExamId) || null;
+
   const step0Done = Boolean(tingkat);
   const step1Done = manual ? Boolean(m.ruangKelas) : Boolean(k);
   const step2Done = manual
     ? m.nama.trim().length > 2 && m.jurusan.trim().length > 0
     : Boolean(pilih);
-  const step3Done = nomor.trim().length > 0;
 
-  const canSubmit = step0Done && step1Done && step2Done && step3Done && exams.length > 0 && !loadingInit;
+  const canSubmit =
+    step0Done && step1Done && step2Done && Boolean(effectiveExamId) && !loadingInit;
 
   function handleFormSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -222,8 +234,8 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           manual
-            ? { manual: m, nomorPeserta: nomor, acknowledged }
-            : { studentId: sid, nomorPeserta: nomor, acknowledged }
+            ? { manual: m, examId: effectiveExamId, acknowledged }
+            : { studentId: sid, examId: effectiveExamId, acknowledged }
         ),
       });
       const d = await res.json();
@@ -469,7 +481,7 @@ export default function Home() {
                 ✓
               </span>
               <span>
-                Gunakan nomor peserta yang tertera pada kartu ujian ASAS Ganjil.
+                Pastikan nama, ruang kelas, dan jurusan Anda sudah sesuai sebelum memulai.
               </span>
             </div>
           </div>
@@ -535,12 +547,6 @@ export default function Home() {
                     <div className="flex items-center justify-between gap-3 py-3">
                       <span className="text-xs text-slate-500">Mata Pelajaran</span>
                       <span className="text-right font-semibold text-slate-800">{sesi.examJudul}</span>
-                    </div>
-                    <div className="flex items-center justify-between gap-3 py-3">
-                      <span className="text-xs text-slate-500">No. Peserta</span>
-                      <span className="rounded-lg bg-[#f0fdfa] px-2.5 py-1 font-mono text-xs font-bold text-[#0f766e] ring-1 ring-teal-200/80">
-                        {sesi.nomorPeserta}
-                      </span>
                     </div>
                   </div>
 
@@ -621,19 +627,18 @@ export default function Home() {
                       Identitas Peserta Ujian
                     </h2>
                     <p className="text-xs text-[#64748b]">
-                      Lengkapi 4 langkah di bawah untuk memulai ujian
+                      Lengkapi 3 langkah di bawah untuk memulai ujian
                     </p>
                   </div>
                 </div>
 
                 {/* Progress Stepper Kompak */}
                 <div className="mt-5 overflow-hidden rounded-xl border border-[#0d9488]/25 bg-[#f0fdfa]/60">
-                  <div className="flex items-center justify-between px-3 py-2.5">
+                  <div className="flex items-center justify-between px-4 py-2.5">
                     {[
                       { num: 1, label: "Tingkat", done: step0Done },
                       { num: 2, label: "Ruang", done: step1Done },
                       { num: 3, label: "Nama", done: step2Done },
-                      { num: 4, label: "Peserta", done: step3Done },
                     ].map((step) => (
                       <div key={step.num} className="flex items-center gap-1.5">
                         <span
@@ -659,7 +664,7 @@ export default function Home() {
                     <div
                       className="h-full transition-all duration-300"
                       style={{
-                        width: `${([step0Done, step1Done, step2Done, step3Done].filter(Boolean).length / 4) * 100}%`,
+                        width: `${([step0Done, step1Done, step2Done].filter(Boolean).length / 3) * 100}%`,
                         background: "linear-gradient(90deg, #0d9488, #14b8a6)",
                       }}
                     />
@@ -858,25 +863,26 @@ export default function Home() {
                   </div>
                 )}
 
-                {/* 3. NOMOR PESERTA */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Nomor Peserta
-                  </label>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
-                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0" />
-                      </svg>
-                    </span>
-                    <input
-                      className={`${inputBase} pl-10 font-mono tracking-wider`}
-                      value={nomor}
-                      onChange={(e) => setNomor(e.target.value)}
-                      placeholder="Ketik nomor peserta"
-                    />
+                {/* PILIHAN MATA PELAJARAN (Muncul otomatis jika > 1 ujian terbuka bersamaan) */}
+                {examsForTingkat.length > 1 && (
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Mata Pelajaran / Ujian
+                    </label>
+                    <select
+                      className={inputBase}
+                      value={effectiveExamId}
+                      onChange={(e) => setSelectedExamId(e.target.value)}
+                    >
+                      <option value="">-- Pilih Ujian --</option>
+                      {examsForTingkat.map((ex) => (
+                        <option key={ex.id} value={ex.id}>
+                          {ex.judul}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                </div>
+                )}
 
                 {err && (
                   <div className="flex items-start gap-2.5 rounded-xl border border-[#fecdd3] bg-[#fff1f2] px-3.5 py-3 text-xs font-medium text-[#e11d48]">
@@ -974,9 +980,9 @@ export default function Home() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 py-3">
-                  <span className="text-xs text-slate-500">No. Peserta</span>
-                  <span className="rounded-lg bg-[#f0fdfa] px-2.5 py-1 font-mono text-xs font-bold text-[#0f766e] ring-1 ring-teal-200/80">
-                    {nomor.trim()}
+                  <span className="text-xs text-slate-500">Mata Pelajaran</span>
+                  <span className="rounded-lg bg-[#f0fdfa] px-2.5 py-1 text-right text-xs font-bold text-[#0f766e] ring-1 ring-teal-200/80">
+                    {activeExam?.judul || "-"}
                   </span>
                 </div>
               </div>
@@ -989,7 +995,7 @@ export default function Home() {
                   className="mt-0.5 h-4 w-4 shrink-0 accent-[#0d9488]"
                 />
                 <span>
-                  Saya memastikan bahwa nama, kelas, nomor absen, jurusan, dan nomor peserta di atas benar-benar milik saya sendiri.
+                  Saya memastikan bahwa nama, kelas, nomor absen, dan jurusan di atas benar-benar milik saya sendiri.
                 </span>
               </label>
 

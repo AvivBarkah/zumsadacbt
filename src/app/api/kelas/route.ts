@@ -19,7 +19,7 @@ export async function GET() {
         { OR: [{ selesaiAt: null }, { selesaiAt: { gte: now } }] },
       ],
     },
-    select: { tingkat: true, judul: true },
+    select: { id: true, tingkat: true, judul: true },
     orderBy: [{ mulaiAt: "asc" }, { createdAt: "asc" }],
   });
   return Response.json({ kelas, exams });
