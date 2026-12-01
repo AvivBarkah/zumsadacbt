@@ -60,7 +60,6 @@ export default function Ujian() {
   const router = useRouter();
   const [d, setD] = useState<Data | null>(null);
   const [ans, setAns] = useState<Record<string, string>>({});
-  const [ragu, setRagu] = useState<Record<string, boolean>>({});
   const [reviewChecked, setReviewChecked] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [fontSize, setFontSize] = useState(16);
@@ -121,9 +120,7 @@ export default function Ujian() {
       if (j.selesai) return setD(j);
       offset.current = (j.serverNow || Date.now()) - Date.now();
       const local = JSON.parse(localStorage.getItem("cbt_ans_" + j.mulai) || "{}");
-      const localRagu = JSON.parse(localStorage.getItem("cbt_ragu_" + j.mulai) || "{}");
       setAns({ ...local, ...(j.answers || {}) });
-      setRagu(localRagu);
       setNow(Date.now() + offset.current);
       setD(j);
       if (sessionStorage.getItem("cbt_loaded")) {
@@ -192,10 +189,7 @@ export default function Ujian() {
       }
     } catch {}
     sessionStorage.removeItem("cbt_loaded");
-    if (d?.mulai) {
-      localStorage.removeItem("cbt_ans_" + d.mulai);
-      localStorage.removeItem("cbt_ragu_" + d.mulai);
-    }
+    if (d?.mulai) localStorage.removeItem("cbt_ans_" + d.mulai);
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
@@ -212,10 +206,6 @@ export default function Ujian() {
   useEffect(() => {
     if (d?.mulai) localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
   }, [ans, d?.mulai]);
-
-  useEffect(() => {
-    if (d?.mulai) localStorage.setItem("cbt_ragu_" + d.mulai, JSON.stringify(ragu));
-  }, [ragu, d?.mulai]);
 
   // Deteksi anti-cheat (mode peringatan + catat log, sesuai pengaturan ujian di admin)
   useEffect(() => {
@@ -359,10 +349,6 @@ export default function Ujian() {
     () => qs.filter((q) => (ans[q.id] || "").trim().length > 0).length,
     [ans, qs]
   );
-  const raguCount = useMemo(
-    () => qs.filter((q) => Boolean(ragu[q.id])).length,
-    [ragu, qs]
-  );
   const pgCount = useMemo(() => qs.filter((q) => q.tipe === "PG").length, [qs]);
   const isianCount = totalSoal - pgCount;
   const progressPercent = totalSoal ? Math.min(100, Math.round((terjawabCount / totalSoal) * 100)) : 0;
@@ -378,10 +364,6 @@ export default function Ujian() {
     dirtyIds.current.add(id);
     setSaving("");
     setAns((prev) => ({ ...prev, [id]: val }));
-  };
-
-  const toggleRagu = (id: string) => {
-    setRagu((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {
@@ -566,30 +548,7 @@ export default function Ujian() {
 
           {/* Exam Body (.cbt-exam-body) */}
           {soal ? (
-            <div className="p-5 pb-6 md:px-8 md:pb-8 md:pt-6" style={{ fontSize: `${fontSize}px` }}>
-              {/* Bar Jenis Soal & Ragu-ragu */}
-              <div className="mb-4 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-600">
-                  {soal.tipe === "PG" ? "Pilihan Ganda" : "Uraian / Isian"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => toggleRagu(soal.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition active:scale-95 ${
-                    ragu[soal.id]
-                      ? "border-amber-400 bg-amber-100 text-amber-900 shadow-xs"
-                      : "border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-300 hover:bg-amber-50/70"
-                  }`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      ragu[soal.id] ? "bg-amber-500" : "bg-slate-400"
-                    }`}
-                  />
-                  <span>Ragu-ragu</span>
-                </button>
-              </div>
-
+            <div className="p-5 pb-6 md:px-8 md:pb-8 md:pt-7" style={{ fontSize: `${fontSize}px` }}>
               {/* Question Text (.cbt-question-text) */}
               <div className="mb-6 border-b border-[#f1f5f9] pb-5 leading-[1.7] text-[#0f172a]">
                 <Teks>{soal.teks}</Teks>
@@ -786,7 +745,6 @@ export default function Ujian() {
                   const active = idx === currentIdx;
                   const val = (ans[item.id] || "").trim();
                   const done = val.length > 0;
-                  const isRagu = Boolean(ragu[item.id]);
                   return (
                     <button
                       key={item.id}
@@ -798,24 +756,16 @@ export default function Ujian() {
                       className={`relative flex h-[48px] items-center justify-center rounded-[10px] border text-[14px] font-bold transition active:scale-95 ${
                         active
                           ? "border-[#0d9488] bg-[#0d9488] text-white ring-2 ring-[#0d9488]/30 ring-offset-1"
-                          : isRagu
-                          ? "border-amber-400 bg-amber-50 text-amber-900"
                           : done
                           ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
                           : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f8fafc]"
                       }`}
                     >
                       <span>{item.no}</span>
-                      {isRagu ? (
-                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-white shadow-sm">
-                          ?
+                      {done && (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
+                          ✓
                         </span>
-                      ) : (
-                        done && (
-                          <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
-                            ✓
-                          </span>
-                        )
                       )}
                     </button>
                   );
@@ -824,15 +774,12 @@ export default function Ujian() {
             </div>
 
             {/* Legend (.cbt-modal-legend) */}
-            <div className="flex flex-wrap items-center justify-center gap-4 border-t border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-xs font-medium text-[#475569]">
+            <div className="flex items-center justify-center gap-5 border-t border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-xs font-medium text-[#475569]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] bg-[#0d9488]" /> Aktif
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#10b981] bg-[#ecfdf5]" /> Terjawab
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-[4px] border border-amber-400 bg-amber-50" /> Ragu
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#cbd5e1] bg-white" /> Belum
@@ -889,17 +836,13 @@ export default function Ujian() {
             </div>
 
             <div className="overflow-y-auto p-5">
-              {/* Ringkasan 3 Status */}
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] px-2 py-2">
+              {/* Ringkasan 2 Status */}
+              <div className="grid grid-cols-2 gap-2.5 text-center">
+                <div className="rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-2">
                   <div className="text-base font-extrabold tabular-nums text-[#059669]">{terjawabCount}</div>
                   <div className="text-[11px] font-semibold text-[#065f46]">Terjawab</div>
                 </div>
-                <div className="rounded-xl border border-amber-300 bg-amber-50 px-2 py-2">
-                  <div className="text-base font-extrabold tabular-nums text-amber-700">{raguCount}</div>
-                  <div className="text-[11px] font-semibold text-amber-800">Ragu-ragu</div>
-                </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-2">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
                   <div className="text-base font-extrabold tabular-nums text-slate-700">
                     {Math.max(0, totalSoal - terjawabCount)}
                   </div>
@@ -911,7 +854,6 @@ export default function Ujian() {
               <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
                 {qs.map((item, idx) => {
                   const done = (ans[item.id] || "").trim().length > 0;
-                  const isRagu = Boolean(ragu[item.id]);
                   return (
                     <button
                       key={item.id}
@@ -922,42 +864,25 @@ export default function Ujian() {
                         setShowConfirm(false);
                       }}
                       className={`relative flex h-10 items-center justify-center rounded-lg border text-xs font-bold transition active:scale-95 ${
-                        isRagu
-                          ? "border-amber-400 bg-amber-50 text-amber-900"
-                          : done
+                        done
                           ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
                           : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >
                       <span>{item.no}</span>
-                      {isRagu ? (
-                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-[8px] font-bold text-white">
-                          ?
+                      {done && (
+                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#059669] text-[8px] font-bold text-white">
+                          ✓
                         </span>
-                      ) : (
-                        done && (
-                          <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#059669] text-[8px] font-bold text-white">
-                            ✓
-                          </span>
-                        )
                       )}
                     </button>
                   );
                 })}
               </div>
 
-              {(terjawabCount < totalSoal || raguCount > 0) && (
+              {terjawabCount < totalSoal && (
                 <div className="mt-4 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3.5 py-2.5 text-xs text-[#92400e]">
-                  {terjawabCount < totalSoal && (
-                    <span>
-                      Masih ada <strong>{totalSoal - terjawabCount} soal</strong> belum dijawab.{" "}
-                    </span>
-                  )}
-                  {raguCount > 0 && (
-                    <span>
-                      Ada <strong>{raguCount} soal</strong> ditandai ragu-ragu.
-                    </span>
-                  )}
+                  Masih ada <strong>{totalSoal - terjawabCount} soal</strong> belum dijawab.
                 </div>
               )}
 

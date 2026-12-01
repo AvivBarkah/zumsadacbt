@@ -8,6 +8,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Settings,
+  ShieldCheck,
   Users,
 } from "lucide-react";
 
@@ -74,6 +75,12 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
         name: "Pelaksanaan Ujian",
         icon: GraduationCap,
         submenu: [
+          {
+            name: "Keamanan Ujian",
+            href: "/admin/keamanan",
+            icon: ShieldCheck,
+            keywords: "anti cheat pengawasan fullscreen copy paste pindah tab",
+          },
           {
             name: "Rekap & Nilai",
             href: "/admin/rekap",

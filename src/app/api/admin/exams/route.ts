@@ -30,12 +30,17 @@ export async function POST(req: Request) {
       { status: 400 }
     );
   }
+  const existing = await prisma.exam.findFirst({
+    select: { antiCheat: true },
+    orderBy: { createdAt: "asc" },
+  });
   const exam = await prisma.exam.create({
     data: {
       ...parsed.data,
       acakSoal: true,
       acakOpsi: true,
       isActive: false,
+      ...(existing ? { antiCheat: existing.antiCheat } : {}),
     },
     include: { _count: { select: { questions: true, submissions: true } } },
   });
