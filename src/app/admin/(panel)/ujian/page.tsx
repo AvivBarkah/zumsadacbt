@@ -374,45 +374,65 @@ export default function UjianList() {
           <LoaderCircle className="h-6 w-6 animate-spin text-[#0d9488]" />
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {exams.map((exam) => {
             const draft = scheduleDraft[exam.id] || { mulaiAt: "", selesaiAt: "" };
             const hasSchedule = Boolean(draft.mulaiAt || draft.selesaiAt);
             return (
               <article
                 key={exam.id}
-                className="overflow-hidden rounded-2xl border border-[#e2e8f0] bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)]"
+                className={`overflow-hidden rounded-2xl border bg-white transition-all duration-200 ${
+                  exam.isActive
+                    ? "border-[#0d9488]/35 shadow-[0_4px_20px_rgba(13,148,136,0.08)] ring-1 ring-[#0d9488]/10"
+                    : "border-slate-200/90 shadow-[0_2px_12px_rgba(15,23,42,0.04)] hover:border-slate-300/90 hover:shadow-[0_4px_18px_rgba(15,23,42,0.06)]"
+                }`}
               >
+                {/* Top Status Accent */}
                 <div
-                  className={`h-1.5 w-full ${exam.isActive ? "bg-[#0d9488]" : "bg-[#e2e8f0]"}`}
+                  className="h-1.5 w-full"
+                  style={{
+                    background: exam.isActive
+                      ? "linear-gradient(90deg, #0d9488, #14b8a6, #059669)"
+                      : "#e2e8f0",
+                  }}
                 />
 
                 {/* Card Header */}
-                <div className="flex flex-col gap-4 border-b border-[#f1f5f9] p-4 sm:p-5 md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col gap-4 border-b border-slate-100 px-4 py-4 sm:px-6 sm:py-5 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0 flex-1">
-                    <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <span className="rounded-md border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-0.5 text-[11px] font-extrabold text-[#0f766e]">
+                    <div className="mb-2.5 flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-lg border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-0.5 text-[11px] font-extrabold tracking-wide text-[#0f766e]">
                         KELAS {exam.tingkat}
                       </span>
+
                       {exam.isActive ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a7f3d0] bg-[#ecfdf5] px-2.5 py-0.5 text-[11px] font-bold text-[#059669]">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#059669]" />
-                          Aktif (Siswa bisa masuk)
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                          Aktif
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500">
                           Nonaktif
                         </span>
                       )}
-                      <span className="text-xs font-medium text-[#64748b]">
-                        &bull; {exam._count.questions} soal &bull; {exam._count.submissions} peserta
-                      </span>
+
+                      <div className="inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-50 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
+                        <span className="inline-flex items-center gap-1">
+                          <FileQuestion className="h-3 w-3 text-[#0d9488]" />
+                          {exam._count.questions} Soal
+                        </span>
+                        <span className="text-slate-300">|</span>
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="h-3 w-3 text-[#0d9488]" />
+                          {exam._count.submissions} Peserta
+                        </span>
+                      </div>
                     </div>
 
                     <div className="group relative max-w-xl">
                       <input
                         data-exam-title={exam.id}
-                        className="w-full rounded-xl border border-transparent bg-transparent py-1 pr-8 text-lg font-extrabold text-[#0f172a] outline-none transition hover:border-slate-200 hover:bg-slate-50/60 focus:border-[#0d9488] focus:bg-white focus:px-3"
+                        className="w-full rounded-xl border border-transparent bg-transparent py-1 pr-9 text-lg font-extrabold tracking-tight text-[#0f172a] outline-none transition hover:border-slate-200 hover:bg-slate-50/70 focus:border-[#0d9488] focus:bg-white focus:px-3 focus:ring-4 focus:ring-[#0d9488]/10 sm:text-xl"
                         value={exam.judul}
                         onChange={(event) => upd(exam.id, "judul", event.target.value)}
                         onBlur={() => {
@@ -425,9 +445,20 @@ export default function UjianList() {
                     </div>
                   </div>
 
-                  {/* Active Toggle */}
-                  <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] px-3.5 text-xs font-bold text-[#0f172a] transition hover:border-[#0d9488] md:min-w-[185px]">
-                    <span>Aktifkan Ujian</span>
+                  {/* Active Toggle Card */}
+                  <label
+                    className={`flex min-h-[50px] cursor-pointer items-center justify-between gap-4 rounded-xl border px-4 py-2 transition md:min-w-[205px] ${
+                      exam.isActive
+                        ? "border-[#0d9488]/30 bg-[#f0fdfa]/70 hover:border-[#0d9488]/60"
+                        : "border-slate-200 bg-slate-50/80 hover:border-slate-300"
+                    }`}
+                  >
+                    <div>
+                      <p className="text-xs font-bold text-[#0f172a]">Status Ujian</p>
+                      <p className="text-[10.5px] font-medium text-slate-500">
+                        {exam.isActive ? "Siswa dapat masuk" : "Akses ditutup"}
+                      </p>
+                    </div>
                     <input
                       type="checkbox"
                       checked={exam.isActive}
@@ -438,21 +469,28 @@ export default function UjianList() {
                   </label>
                 </div>
 
-                {/* Settings Body */}
-                <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-2">
-                  {/* Jadwal Pelaksanaan */}
-                  <div className="flex flex-col rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
-                    <div className="mb-3 flex min-h-[28px] flex-wrap items-center justify-between gap-2">
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
-                        <CalendarDays className="h-4 w-4" /> Jadwal Pelaksanaan
-                      </p>
+                {/* Settings Body: 12-col proportional layout */}
+                <div className="grid gap-4 p-4 sm:p-6 lg:grid-cols-12">
+                  {/* Jadwal Pelaksanaan (7 cols agar Date + HH:mm lega) */}
+                  <div className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 lg:col-span-7">
+                    <div className="mb-3 flex min-h-[30px] flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f0fdfa] text-[#0d9488] ring-1 ring-[#ccfbf1]">
+                          <CalendarDays className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <p className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                            Jadwal Pelaksanaan
+                          </p>
+                        </div>
+                      </div>
                       <div className="flex items-center gap-1.5">
                         {hasSchedule && (
                           <button
                             type="button"
                             disabled={savingScheduleId === exam.id}
                             onClick={() => kosongkanJadwal(exam)}
-                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-50"
                           >
                             Kosongkan
                           </button>
@@ -461,12 +499,12 @@ export default function UjianList() {
                           type="button"
                           disabled={savingScheduleId === exam.id}
                           onClick={() => saveSchedule(exam)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-1 text-[11px] font-bold text-[#0f766e] transition hover:bg-teal-100 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#0d9488]/30 bg-[#f0fdfa] px-3 py-1.5 text-[11px] font-bold text-[#0f766e] transition hover:bg-teal-100/80 disabled:opacity-60"
                         >
                           {savingScheduleId === exam.id ? (
-                            <LoaderCircle className="h-3 w-3 animate-spin" />
+                            <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
                           ) : (
-                            <Save className="h-3 w-3" />
+                            <Save className="h-3.5 w-3.5" />
                           )}
                           <span>{savingScheduleId === exam.id ? "Menyimpan..." : "Simpan Jadwal"}</span>
                         </button>
@@ -474,14 +512,14 @@ export default function UjianList() {
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block text-[11px] font-bold text-[#64748b]">
+                      <label className="block text-[11px] font-bold text-slate-600">
                         Waktu Mulai
                         <DateTime24Input
                           value={draft.mulaiAt}
                           onChange={(val) => updSchedule(exam.id, "mulaiAt", val)}
                         />
                       </label>
-                      <label className="block text-[11px] font-bold text-[#64748b]">
+                      <label className="block text-[11px] font-bold text-slate-600">
                         Waktu Selesai
                         <DateTime24Input
                           value={draft.selesaiAt}
@@ -491,13 +529,20 @@ export default function UjianList() {
                     </div>
                   </div>
 
-                  {/* Waktu Pengerjaan */}
-                  <div className="flex flex-col rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5">
-                    <div className="mb-3 flex min-h-[28px] items-center justify-between">
-                      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f766e]">
-                        <Clock3 className="h-4 w-4" /> Waktu Pengerjaan
-                      </p>
-                      <span className="text-[11px] text-[#64748b]">Otomatis tersimpan</span>
+                  {/* Waktu Pengerjaan (5 cols) */}
+                  <div className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 lg:col-span-5">
+                    <div className="mb-3 flex min-h-[30px] items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f0fdfa] text-[#0d9488] ring-1 ring-[#ccfbf1]">
+                          <Clock3 className="h-4 w-4" />
+                        </span>
+                        <p className="text-xs font-bold uppercase tracking-wider text-[#0f766e]">
+                          Waktu Pengerjaan
+                        </p>
+                      </div>
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-semibold text-slate-500 ring-1 ring-slate-200/80">
+                        Auto-save
+                      </span>
                     </div>
 
                     <div className="grid grid-cols-3 gap-2.5">
@@ -508,9 +553,9 @@ export default function UjianList() {
                           ["minMenit", "Minimal"],
                         ] as const
                       ).map(([key, label]) => (
-                        <label key={key} className="block text-[11px] font-bold text-[#64748b]">
+                        <label key={key} className="block text-[11px] font-bold text-slate-600">
                           {label}
-                          <div className="mt-1 flex h-10 items-center rounded-xl border border-[#e2e8f0] bg-white px-2.5 focus-within:border-[#0d9488]">
+                          <div className="mt-1 flex h-10 items-center rounded-xl border border-[#e2e8f0] bg-white px-2.5 transition focus-within:border-[#0d9488] focus-within:ring-2 focus-within:ring-[#0d9488]/15">
                             <input
                               type="number"
                               min={0}
@@ -534,38 +579,51 @@ export default function UjianList() {
                 </div>
 
                 {/* Card Footer */}
-                <div className="flex flex-col gap-3 border-t border-[#f1f5f9] bg-slate-50/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                  <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-[#64748b]">
-                    <span className="inline-flex items-center gap-1.5 text-slate-400">
-                      <Shuffle className="h-3.5 w-3.5" /> Pengacakan:
+                <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/60 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-600">
+                    <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <Shuffle className="h-3.5 w-3.5" /> Pengacakan
                     </span>
-                    <label className="flex cursor-pointer items-center gap-2 text-[#0f172a]">
+                    <label
+                      className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 transition ${
+                        exam.acakSoal
+                          ? "border-[#0d9488]/30 bg-[#f0fdfa] text-[#0f766e]"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={exam.acakSoal}
                         onChange={(event) =>
                           patch(exam.id, { acakSoal: event.target.checked })
                         }
-                        className="h-4 w-4 accent-[#0d9488]"
+                        className="h-3.5 w-3.5 accent-[#0d9488]"
                       />
-                      Acak urutan soal
+                      <span>Acak urutan soal</span>
                     </label>
-                    <label className="flex cursor-pointer items-center gap-2 text-[#0f172a]">
+                    <label
+                      className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 transition ${
+                        exam.acakOpsi
+                          ? "border-[#0d9488]/30 bg-[#f0fdfa] text-[#0f766e]"
+                          : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
                       <input
                         type="checkbox"
                         checked={exam.acakOpsi}
                         onChange={(event) =>
                           patch(exam.id, { acakOpsi: event.target.checked })
                         }
-                        className="h-4 w-4 accent-[#0d9488]"
+                        className="h-3.5 w-3.5 accent-[#0d9488]"
                       />
-                      Acak opsi PG
+                      <span>Acak opsi PG</span>
                     </label>
                   </div>
 
                   <Link
                     href={`/admin/ujian/${exam.id}`}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#0d9488] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e] active:scale-[0.99]"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-bold text-white shadow-[0_4px_12px_rgba(13,148,136,0.25)] transition hover:opacity-95 active:scale-[0.99]"
+                    style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
                   >
                     <span>Kelola Soal ({exam._count.questions})</span>
                     <ChevronRight className="h-4 w-4" />
