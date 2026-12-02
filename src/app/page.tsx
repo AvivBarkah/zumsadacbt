@@ -393,59 +393,21 @@ export default function Home() {
 
   return (
     <div className="relative min-h-screen bg-[#f8fafc] text-[#0f172a] lg:grid lg:grid-cols-12">
-      {/* Latar gradasi soft di atas & bawah mobile yang memudar transparan */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-80 lg:hidden"
-        style={{
-          background:
-            "linear-gradient(180deg, rgba(13, 148, 136, 0.22) 0%, rgba(20, 184, 166, 0.09) 55%, rgba(248, 250, 252, 0) 100%)",
-        }}
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-72 lg:hidden"
-        style={{
-          background:
-            "linear-gradient(0deg, rgba(13, 148, 136, 0.18) 0%, rgba(20, 184, 166, 0.07) 55%, rgba(248, 250, 252, 0) 100%)",
-        }}
-      />
-
-      {/* PANEL KIRI: Identitas Sekolah, Kop, Jam WIB & Ujian Aktif */}
-      <aside className="relative z-10 flex flex-col justify-between overflow-hidden px-4 pb-0 pt-4 text-[#0f172a] sm:px-8 lg:col-span-5 lg:min-h-screen lg:bg-[#042f2e] lg:px-10 lg:py-9 lg:text-white">
-        {/* Dekorasi Mesh & Pola Grid Halus (Desktop) */}
-        <div className="pointer-events-none absolute inset-0 hidden lg:block">
-          <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-teal-400/15 blur-3xl" />
-          <div className="absolute -bottom-32 -right-20 h-96 w-96 rounded-full bg-emerald-400/10 blur-3xl" />
-          <div
-            className="absolute inset-0 opacity-[0.06]"
-            style={{
-              backgroundImage:
-                "linear-gradient(to right, #ffffff 1px, transparent 1px), linear-gradient(to bottom, #ffffff 1px, transparent 1px)",
-              backgroundSize: "34px 34px",
-            }}
-          />
-        </div>
-
+      {/* PANEL KIRI: Identitas Sekolah, Kop & Jam WIB */}
+      <aside className="relative z-10 flex flex-col justify-center px-4 pb-0 pt-4 text-[#0f172a] sm:px-8 lg:col-span-5 lg:min-h-screen lg:bg-[#042f2e] lg:px-10 lg:py-9 lg:text-white">
         <div className="relative z-10">
           <KopCard />
 
           {/* Headline & Jam Digital (Desktop) */}
           <div className="mt-7 hidden lg:block">
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-300/25 bg-teal-400/10 px-3 py-1 text-[11px] font-semibold text-teal-200">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              <span>CBT ASAS Ganjil &middot; Pengawasan Aktif</span>
-            </div>
-
-            <h1 className="mt-4 text-3xl font-extrabold leading-tight tracking-tight text-white">
+            <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white">
               Selamat Menempuh{" "}
               <span className="text-teal-300">
                 Ujian Akhir Semester.
               </span>
             </h1>
 
-            <div className="mt-5 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 backdrop-blur-md">
+            <div className="mt-5 flex items-center justify-between rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-teal-200/80">
                   Waktu Server
@@ -459,83 +421,6 @@ export default function Home() {
                 {clock.date}
               </p>
             </div>
-          </div>
-
-          {/* Daftar Ujian Aktif (Desktop) */}
-          <div className="mt-4 hidden lg:mt-7 lg:block">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-teal-200/80">
-                Ujian Aktif Saat Ini
-              </p>
-              <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-teal-200 lg:hidden">
-                {clock.time} WIB
-              </span>
-            </div>
-
-            {loadingInit ? (
-              <div className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 text-xs text-teal-100">
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/20 border-t-teal-300" />
-                <span>Memuat jadwal ujian aktif...</span>
-              </div>
-            ) : exams.length > 0 ? (
-              <div className="space-y-2">
-                {exams.map((ex, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-2.5 backdrop-blur-md"
-                  >
-                    <span className="flex h-8 w-10 shrink-0 items-center justify-center rounded-lg bg-teal-400/20 text-xs font-extrabold text-teal-200 ring-1 ring-teal-300/25">
-                      {ex.tingkat}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-white sm:text-sm">
-                        {ex.judul}
-                      </p>
-                      <p className="text-[11px] text-emerald-300">
-                        ● Sesi dibuka untuk peserta
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/15 px-3.5 py-3 text-xs text-amber-100">
-                <svg className="h-4 w-4 shrink-0 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
-                </svg>
-                <span>Belum ada ujian yang diaktifkan oleh panitia.</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Tata Tertib Singkat (Desktop) */}
-        <div className="relative z-10 mt-8 hidden space-y-3 border-t border-white/10 pt-5 lg:block">
-          <div className="space-y-2 text-xs text-teal-100/80">
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-400/20 text-[10px] font-bold text-teal-200">
-                ✓
-              </span>
-              <span>
-                Perpindahan aplikasi atau halaman selama ujian akan tercatat otomatis oleh sistem.
-              </span>
-            </div>
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-teal-400/20 text-[10px] font-bold text-teal-200">
-                ✓
-              </span>
-              <span>
-                Pastikan nama, ruang kelas, dan jurusan Anda sudah sesuai sebelum memulai.
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between pt-2 text-[11px] text-teal-200/60">
-            <span className="inline-flex items-center gap-1.5 text-teal-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Server CBT SMKS NU 2 Kedungpring
-            </span>
-            <span>ASAS 2026/2027</span>
           </div>
         </div>
       </aside>
