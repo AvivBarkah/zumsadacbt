@@ -34,6 +34,8 @@ export async function POST(req: Request, { params }: Ctx) {
     bobot: q.bobot,
   };
   if (q.id) {
+    const existing = await prisma.question.findFirst({ where: { id: q.id, examId }, select: { id: true } });
+    if (!existing) return Response.json({ error: "Soal tidak ditemukan pada ujian ini" }, { status: 404 });
     const r = await prisma.question.update({ where: { id: q.id }, data });
     return Response.json({ question: r });
   }

@@ -51,16 +51,39 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
   const { id } = use(params);
   const router = useRouter();
   const [d, setD] = useState<D | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [resetting, setResetting] = useState(false);
   const [unlocking, setUnlocking] = useState(false);
   const [unlockMsg, setUnlockMsg] = useState("");
 
   useEffect(() => {
+    setLoadError("");
     fetch(`/api/admin/submission/${id}`)
-      .then((r) => r.json())
-      .then(setD);
+      .then(async (r) => {
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          setLoadError(j.error || "Gagal memuat detail peserta.");
+          return;
+        }
+        setD(j);
+      })
+      .catch(() => setLoadError("Tidak dapat terhubung ke server."));
   }, [id]);
 
+  if (loadError) {
+    return (
+      <div className="rounded-2xl border border-[#fecdd3] bg-white p-6 text-center shadow-sm">
+        <p className="text-base font-bold text-[#e11d48]">Gagal Memuat Detail</p>
+        <p className="mt-1 text-sm text-[#64748b]">{loadError}</p>
+        <Link
+          href="/admin/rekap"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#0d9488] px-4 py-2 text-xs font-bold text-white hover:bg-[#0f766e]"
+        >
+          Kembali ke Rekap
+        </Link>
+      </div>
+    );
+  }
   if (!d) {
     return (
       <div className="grid min-h-60 place-items-center rounded-2xl border border-[#e2e8f0] bg-white text-[#64748b]">

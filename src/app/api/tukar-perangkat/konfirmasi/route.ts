@@ -51,17 +51,10 @@ export async function POST(req: Request) {
     );
   }
 
-  if (!sub.swapCode || !sub.swapExpiresAt || !sub.swapRequesterDeviceId) {
+  if (!sub.swapCode || !sub.swapRequesterDeviceId) {
     return Response.json(
       { error: "Belum ada permintaan tukar perangkat. Minta pemilik asli membuat kode terlebih dahulu." },
       { status: 400 }
-    );
-  }
-
-  if (sub.swapExpiresAt.getTime() < Date.now()) {
-    return Response.json(
-      { error: "Kode sudah kedaluwarsa. Minta pemilik asli membuat kode baru." },
-      { status: 410 }
     );
   }
 

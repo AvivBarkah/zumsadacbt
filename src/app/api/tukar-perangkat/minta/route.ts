@@ -61,13 +61,12 @@ export async function POST(req: Request) {
   }
 
   const code = crypto.randomInt(1000, 10000).toString();
-  const expiresAt = new Date(Date.now() + 3 * 60 * 1000);
 
   await prisma.submission.update({
     where: { id: sub.id },
     data: {
       swapCode: code,
-      swapExpiresAt: expiresAt,
+      swapExpiresAt: null,
       swapRequesterDeviceId: deviceId,
     },
   });
@@ -84,6 +83,5 @@ export async function POST(req: Request) {
     ok: true,
     deviceId,
     code,
-    expiresAt: expiresAt.toISOString(),
   });
 }

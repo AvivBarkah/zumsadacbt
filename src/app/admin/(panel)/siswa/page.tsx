@@ -72,7 +72,7 @@ export default function DataSiswa() {
   }, [siswa, onlyManual, jurusan, search]);
 
   const manualCount = siswa.filter((s) => s.isManual).length;
-  const pesertaAsas = siswa.filter((s) => /^XI(I)?-/.test(s.ruangKelas)).length;
+  const pesertaAsas = siswa.filter((s) => /^X(I{1,2})?-/.test(s.ruangKelas)).length;
 
   return (
     <div className="space-y-5">

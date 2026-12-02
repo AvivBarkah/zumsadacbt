@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -125,7 +125,7 @@ export default function UjianList() {
   const [creating, setCreating] = useState(false);
   const [newForm, setNewForm] = useState({
     judul: "",
-    tingkat: "XI" as "XI" | "XII",
+    tingkat: "XI" as "X" | "XI" | "XII",
     durasiMenit: 60,
     toleransiMenit: 10,
     minMenit: 30,
@@ -137,6 +137,7 @@ export default function UjianList() {
       const r = await fetch("/api/admin/exams");
       const d = await r.json();
       const nextExams = d.exams || [];
+      savedExamsRef.current = Object.fromEntries(nextExams.map((e: Exam) => [e.id, e]));
       setExams(nextExams);
       setScheduleDraft(
         Object.fromEntries(
@@ -153,6 +154,8 @@ export default function UjianList() {
       if (!silent) setLoading(false);
     }
   };
+
+  const savedExamsRef = useRef<Record<string, Exam>>({});
 
   useEffect(() => {
     load();
@@ -417,7 +420,11 @@ export default function UjianList() {
                         className="w-full rounded-xl border border-transparent bg-transparent py-1 pr-8 text-lg font-extrabold text-[#0f172a] outline-none transition hover:border-slate-200 hover:bg-slate-50/60 focus:border-[#0d9488] focus:bg-white focus:px-3"
                         value={exam.judul}
                         onChange={(event) => upd(exam.id, "judul", event.target.value)}
-                        onBlur={() => patch(exam.id, { judul: exam.judul })}
+                        onBlur={() => {
+                          if (savedExamsRef.current[exam.id]?.judul !== exam.judul) {
+                            patch(exam.id, { judul: exam.judul });
+                          }
+                        }}
                       />
                       <Pencil className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-300 transition group-hover:text-slate-500" />
                     </div>
@@ -517,7 +524,11 @@ export default function UjianList() {
                               onChange={(event) =>
                                 upd(exam.id, key, Number(event.target.value))
                               }
-                              onBlur={() => patch(exam.id, { [key]: exam[key] })}
+                              onBlur={() => {
+                                if (savedExamsRef.current[exam.id]?.[key] !== exam[key]) {
+                                  patch(exam.id, { [key]: exam[key] });
+                                }
+                              }}
                             />
                             <span className="text-[10.5px] font-semibold text-slate-400">mnt</span>
                           </div>
@@ -617,8 +628,8 @@ export default function UjianList() {
                 <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
                   Tingkat Kelas Target
                 </label>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {(["XI", "XII"] as const).map((t) => (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {(["X", "XI", "XII"] as const).map((t) => (
                     <button
                       key={t}
                       type="button"

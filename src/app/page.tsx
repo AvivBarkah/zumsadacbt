@@ -111,7 +111,7 @@ export default function Home() {
   const [kelas, setKelas] = useState<string[]>([]);
   const [exams, setExams] = useState<ExamInfo[]>([]);
   const [loadingInit, setLoadingInit] = useState(true);
-  const [tingkat, setTingkat] = useState<"XI" | "XII">("XI");
+  const [tingkat, setTingkat] = useState<"X" | "XI" | "XII">("XI");
   const [k, setK] = useState("");
   const [siswa, setSiswa] = useState<Siswa[]>([]);
   const [loadingSiswa, setLoadingSiswa] = useState(false);
@@ -128,7 +128,7 @@ export default function Home() {
   const [sesiBusy, setSesiBusy] = useState(false);
   const [sesiErr, setSesiErr] = useState("");
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
-  const [swapCodeOut, setSwapCodeOut] = useState<{ code: string; expiresAt: string } | null>(null);
+  const [swapCodeOut, setSwapCodeOut] = useState<{ code: string } | null>(null);
   const [swapBusy, setSwapBusy] = useState(false);
   const [swapErr, setSwapErr] = useState("");
   const [showSwapSheet, setShowSwapSheet] = useState(false);
@@ -341,7 +341,7 @@ export default function Home() {
       const d = await res.json();
       setSwapBusy(false);
       if (!res.ok) return setSwapErr(d.error || "Gagal membuat kode tukar.");
-      setSwapCodeOut({ code: d.code, expiresAt: d.expiresAt });
+      setSwapCodeOut({ code: d.code });
     } catch {
       setSwapBusy(false);
       setSwapErr("Gagal terhubung ke server.");
@@ -703,13 +703,13 @@ export default function Home() {
                   </div>
 
                   <form onSubmit={handleFormSubmit} className="space-y-4">
-                    {/* 1. PILIH TINGKAT (XI / XII) — Segmented Control */}
+                    {/* 1. PILIH TINGKAT (X / XI / XII) — Segmented Control */}
                     <div>
                       <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-600">
                         Tingkat Kelas
                       </label>
-                      <div className="grid h-[46px] grid-cols-2 gap-1 rounded-xl border-2 border-[#0d9488]/50 bg-[#f0fdfa] p-1">
-                        {(["XI", "XII"] as const).map((t) => {
+                      <div className="grid h-[46px] grid-cols-3 gap-1 rounded-xl border-2 border-[#0d9488]/50 bg-[#f0fdfa] p-1">
+                        {(["X", "XI", "XII"] as const).map((t) => {
                           const active = tingkat === t;
                           return (
                             <button
@@ -1136,7 +1136,7 @@ export default function Home() {
               {swapCodeOut && (
                 <div className="mt-4 rounded-2xl border-2 border-[#0d9488]/40 bg-[#f0fdfa] p-4 text-center">
                   <p className="text-[11px] font-bold uppercase tracking-widest text-[#0f766e]">
-                    Kode Tukar Perangkat (Berlaku 3 Menit)
+                    Kode Tukar Perangkat
                   </p>
                   <p className="mt-1.5 font-mono text-3xl font-extrabold tracking-[0.35em] text-[#042f2e]">
                     {swapCodeOut.code}

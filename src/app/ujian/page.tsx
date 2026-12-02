@@ -73,6 +73,7 @@ export default function Ujian() {
   const [saving, setSaving] = useState<"" | "ok" | "err">("");
   const [sending, setSending] = useState(false);
   const [autoSubmitFailed, setAutoSubmitFailed] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const touchStartX = useRef<number | null>(null);
   const offset = useRef(0);
   const dirty = useRef(false);
@@ -113,26 +114,44 @@ export default function Ujian() {
     });
   };
 
-  useEffect(() => {
-    fetch("/api/ujian").then(async (r) => {
-      if (r.status === 401) return router.replace("/");
-      const j: Data = await r.json();
+  const loadUjian = useCallback(async () => {
+    setLoadError("");
+    try {
+      const r = await fetch("/api/ujian");
+      if (r.status === 401) {
+        router.replace("/");
+        return;
+      }
+      const j: Data & { error?: string } = await r.json().catch(() => ({} as Data & { error?: string }));
+      if (!r.ok) {
+        setLoadError(j.error || "Gagal memuat data ujian. Periksa koneksi internet Anda.");
+        return;
+      }
       if (j.selesai) return setD(j);
       offset.current = (j.serverNow || Date.now()) - Date.now();
-      const local = JSON.parse(localStorage.getItem("cbt_ans_" + j.mulai) || "{}");
-      setAns({ ...local, ...(j.answers || {}) });
+      let local: Record<string, string> = {};
+      try {
+        local = JSON.parse(localStorage.getItem("cbt_ans_" + j.mulai) || "{}");
+      } catch {}
+      const serverAns = j.answers || {};
+      const merged = { ...serverAns, ...local };
+      for (const [k, v] of Object.entries(local)) {
+        if (v !== (serverAns[k] ?? "")) {
+          dirtyIds.current.add(k);
+          dirty.current = true;
+        }
+      }
+      setAns(merged);
       setNow(Date.now() + offset.current);
       setD(j);
-      if (sessionStorage.getItem("cbt_loaded")) {
-        fetch("/api/pelanggaran", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ tipe: "MUAT_ULANG" }),
-        });
-      }
-      sessionStorage.setItem("cbt_loaded", "1");
-    });
+    } catch {
+      setLoadError("Tidak dapat terhubung ke server. Periksa koneksi internet Anda.");
+    }
   }, [router]);
+
+  useEffect(() => {
+    loadUjian();
+  }, [loadUjian]);
 
   const simpan = useCallback(async (kirim = false) => {
     if (!d?.mulai) return null;
@@ -188,7 +207,6 @@ export default function Ujian() {
         );
       }
     } catch {}
-    sessionStorage.removeItem("cbt_loaded");
     if (d?.mulai) localStorage.removeItem("cbt_ans_" + d.mulai);
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
@@ -204,7 +222,10 @@ export default function Ujian() {
   }, [d?.mulai, simpan]);
 
   useEffect(() => {
-    if (d?.mulai) localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
+    if (!d?.mulai) return;
+    try {
+      localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
+    } catch {}
   }, [ans, d?.mulai]);
 
   // Deteksi anti-cheat (mode peringatan + catat log, sesuai pengaturan ujian di admin)
@@ -377,6 +398,32 @@ export default function Ujian() {
     touchStartX.current = null;
   };
 
+  if (loadError) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#f8fafc] p-4 text-[#0f172a]">
+        <div className="w-full max-w-md rounded-2xl border border-[#fecdd3] bg-white p-6 text-center shadow-sm">
+          <p className="text-base font-bold text-[#e11d48]">Gagal Memuat Ujian</p>
+          <p className="mt-1.5 text-sm text-[#64748b]">{loadError}</p>
+          <div className="mt-5 flex justify-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => router.replace("/")}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              Kembali
+            </button>
+            <button
+              type="button"
+              onClick={loadUjian}
+              className="rounded-xl bg-[#0d9488] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#0f766e]"
+            >
+              Coba Lagi
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!d) {
     return (
       <div className="min-h-screen bg-[#f8fafc] text-[#0f172a]">

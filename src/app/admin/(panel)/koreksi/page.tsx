@@ -267,7 +267,10 @@ export default function Koreksi() {
                           onChange={(e) =>
                             setVals({ ...vals, [i.submissionId]: e.target.value })
                           }
-                          onBlur={() => simpan(i.submissionId)}
+                          onBlur={() => {
+                            const savedVal = i.skor == null ? "" : String(i.skor);
+                            if (curVal !== savedVal) simpan(i.submissionId);
+                          }}
                         />
                         <span className="text-xs font-semibold tabular-nums text-[#64748b]">
                           / {maxBobot}

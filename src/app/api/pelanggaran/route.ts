@@ -3,7 +3,6 @@ import { loadSessionLight } from "@/lib/session";
 
 const ALLOWED = new Set([
   "KELUAR",
-  "MUAT_ULANG",
   "SPLIT_SCREEN",
   "KELUAR_FULLSCREEN",
   "COPY_PASTE",
@@ -25,7 +24,6 @@ export async function POST(req: Request) {
   const durasi = Math.max(0, Math.min(Number(b.durasi) || 0, 86400));
   const detailMap: Record<string, string> = {
     KELUAR: `Meninggalkan halaman ujian selama ${durasi} detik`,
-    MUAT_ULANG: "Halaman dimuat ulang",
     SPLIT_SCREEN: "Menggunakan mode layar terbagi (Split Screen)",
     KELUAR_FULLSCREEN: "Keluar dari mode layar penuh",
     COPY_PASTE: "Mencoba salin / tempel / klik kanan",

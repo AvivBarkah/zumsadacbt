@@ -3,12 +3,12 @@ import { tingkatOf } from "@/lib/util";
 
 export const dynamic = "force-dynamic";
 
-// Daftar kelas XI & XII + info ujian aktif per tingkat.
+// Daftar kelas X, XI, XII + info ujian aktif per tingkat.
 export async function GET() {
   const rows = await prisma.student.groupBy({ by: ["ruangKelas"] });
   const kelas = rows
     .map((r) => r.ruangKelas)
-    .filter((k) => ["XI", "XII"].includes(tingkatOf(k) || ""))
+    .filter((k) => ["X", "XI", "XII"].includes(tingkatOf(k) || ""))
     .sort((a, b) => a.localeCompare(b, "id", { numeric: true }));
   const now = new Date();
   const exams = await prisma.exam.findMany({

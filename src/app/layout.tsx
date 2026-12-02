@@ -1,4 +1,5 @@
 import "./globals.css";
+import "katex/dist/katex.min.css";
 import type { Metadata, Viewport } from "next";
 import { Amiri, Amiri_Quran } from "next/font/google";
 

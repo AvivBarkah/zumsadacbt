@@ -15,7 +15,7 @@ export async function GET() {
 
 const CreateExam = z.object({
   judul: z.string().trim().min(2, "Judul ujian minimal 2 karakter"),
-  tingkat: z.enum(["XI", "XII"]),
+  tingkat: z.enum(["X", "XI", "XII"]),
   durasiMenit: z.coerce.number().int().min(1).max(600).default(60),
   toleransiMenit: z.coerce.number().int().min(0).max(120).default(10),
   minMenit: z.coerce.number().int().min(0).max(600).default(30),
