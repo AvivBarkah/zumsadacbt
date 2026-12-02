@@ -36,6 +36,8 @@ const ANTI_CHEAT_OPTIONS = [
   },
 ] as const;
 
+const RIYO_PRESET = ["KELUAR", "COPY_PASTE", "TOMBOL_BACK"] as const;
+
 export default function KeamananUjianPage() {
   const [antiCheat, setAntiCheat] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -119,15 +121,31 @@ export default function KeamananUjianPage() {
               </span>
             </div>
 
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => saveAntiCheat(allOn ? [] : [...allKeys])}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-3 text-xs font-semibold text-[#334155] transition hover:border-[#0d9488] hover:bg-[#f0fdfa] hover:text-[#0f766e] disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#0d9488]" />
-              <span>{allOn ? "Matikan Semua" : "Aktifkan Semua"}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => saveAntiCheat([...RIYO_PRESET])}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition disabled:opacity-60 ${
+                  RIYO_PRESET.every((k) => antiCheat.includes(k)) &&
+                  antiCheat.length === RIYO_PRESET.length
+                    ? "border-[#0d9488] bg-[#0d9488] text-white"
+                    : "border-[#ccfbf1] bg-[#f0fdfa] text-[#0f766e] hover:bg-teal-100 dark:border-teal-500/30 dark:bg-teal-950/50 dark:text-teal-300"
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Preset Riyo Exambro</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => saveAntiCheat(allOn ? [] : [...allKeys])}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#e2e8f0] bg-[#f8fafc] px-3 text-xs font-semibold text-[#334155] transition hover:border-[#0d9488] hover:bg-[#f0fdfa] hover:text-[#0f766e] disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+              >
+                <span>{allOn ? "Matikan Semua" : "Aktifkan Semua"}</span>
+              </button>
+            </div>
           </div>
 
           <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3">
