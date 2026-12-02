@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { isAdmin, unauthorized } from "@/lib/auth";
@@ -51,5 +52,6 @@ export async function POST(req: Request, { params }: Ctx) {
     })),
   });
 
+  revalidateTag(`exam-questions-${examId}`);
   return Response.json({ ok: true, copied: source.length });
 }

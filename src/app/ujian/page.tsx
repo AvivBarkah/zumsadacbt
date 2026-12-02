@@ -80,6 +80,8 @@ export default function Ujian() {
   const dirtyIds = useRef<Set<string>>(new Set());
   const ansRef = useRef(ans);
   const sent = useRef(false);
+  const debounceTimer = useRef<number | null>(null);
+  const jitterTimer = useRef<number | null>(null);
   ansRef.current = ans;
 
   const enterFullscreen = useCallback(async () => {
@@ -218,7 +220,31 @@ export default function Ujian() {
     if (!d?.mulai) return;
     const t = setInterval(() => setNow(Date.now() + offset.current), 1000);
     const s = setInterval(() => { if (dirty.current) simpan(); }, 15000);
-    return () => { clearInterval(t); clearInterval(s); };
+
+    const flushBeacon = () => {
+      if (sent.current || !dirty.current || dirtyIds.current.size === 0) return;
+      if (typeof navigator.sendBeacon !== "function") return;
+      const keys = Array.from(dirtyIds.current);
+      const payload = Object.fromEntries(keys.map((k) => [k, ansRef.current[k] ?? ""]));
+      const blob = new Blob([JSON.stringify({ answers: payload, kirim: false })], {
+        type: "application/json",
+      });
+      navigator.sendBeacon("/api/jawab", blob);
+    };
+    const onVis = () => {
+      if (document.visibilityState === "hidden") flushBeacon();
+    };
+    window.addEventListener("pagehide", flushBeacon);
+    document.addEventListener("visibilitychange", onVis);
+
+    return () => {
+      clearInterval(t);
+      clearInterval(s);
+      window.removeEventListener("pagehide", flushBeacon);
+      document.removeEventListener("visibilitychange", onVis);
+      if (debounceTimer.current) window.clearTimeout(debounceTimer.current);
+      if (jitterTimer.current) window.clearTimeout(jitterTimer.current);
+    };
   }, [d?.mulai, simpan]);
 
   useEffect(() => {
@@ -348,15 +374,18 @@ export default function Ujian() {
     if (now >= endAll) {
       sent.current = true;
       setSending(true);
-      simpan(true).then((r) => {
-        if (r?.ok || r?.selesai) {
-          selesaiKan();
-        } else {
-          sent.current = false;
-          setSending(false);
-          setAutoSubmitFailed(true);
-        }
-      });
+      const jitterMs = Math.floor(Math.random() * 5000);
+      jitterTimer.current = window.setTimeout(() => {
+        simpan(true).then((r) => {
+          if (r?.ok || r?.selesai) {
+            selesaiKan();
+          } else {
+            sent.current = false;
+            setSending(false);
+            setAutoSubmitFailed(true);
+          }
+        });
+      }, jitterMs);
     }
   }, [now, endAll, d?.mulai, autoSubmitFailed, simpan, selesaiKan]);
 
@@ -376,15 +405,18 @@ export default function Ujian() {
 
   const goTo = useCallback((i: number) => {
     setCurrentIdx(Math.max(0, Math.min(totalSoal - 1, i)));
-    if (dirty.current) simpan();
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [totalSoal, simpan]);
+  }, [totalSoal]);
 
   const setAnswer = (id: string, val: string) => {
     dirty.current = true;
     dirtyIds.current.add(id);
     setSaving("");
     setAns((prev) => ({ ...prev, [id]: val }));
+    if (debounceTimer.current) window.clearTimeout(debounceTimer.current);
+    debounceTimer.current = window.setTimeout(() => {
+      if (dirty.current && !sent.current) simpan();
+    }, 3000);
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {

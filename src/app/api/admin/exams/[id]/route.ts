@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { isAdmin, unauthorized } from "@/lib/auth";
@@ -69,6 +70,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     return Response.json({ error: "Waktu selesai harus setelah waktu mulai" }, { status: 400 });
 
   const exam = await prisma.exam.update({ where: { id }, data });
+  revalidateTag(`exam-questions-${id}`);
   return Response.json({ exam });
 }
 
@@ -77,6 +79,7 @@ export async function DELETE(_: Request, { params }: Ctx) {
   const { id } = await params;
   try {
     await prisma.exam.delete({ where: { id } });
+    revalidateTag(`exam-questions-${id}`);
     return Response.json({ ok: true });
   } catch {
     return Response.json({ error: "Ujian tidak ditemukan" }, { status: 404 });

@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { isAdmin, unauthorized } from "@/lib/auth";
@@ -37,12 +38,14 @@ export async function POST(req: Request, { params }: Ctx) {
     const existing = await prisma.question.findFirst({ where: { id: q.id, examId }, select: { id: true } });
     if (!existing) return Response.json({ error: "Soal tidak ditemukan pada ujian ini" }, { status: 404 });
     const r = await prisma.question.update({ where: { id: q.id }, data });
+    revalidateTag(`exam-questions-${examId}`);
     return Response.json({ question: r });
   }
   const last = await prisma.question.aggregate({ where: { examId }, _max: { urutan: true } });
   const r = await prisma.question.create({
     data: { ...data, examId, urutan: (last._max.urutan || 0) + 1 },
   });
+  revalidateTag(`exam-questions-${examId}`);
   return Response.json({ question: r });
 }
 
@@ -55,6 +58,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (!["PG", "ISIAN"].includes(b.tipe) || !Number.isFinite(bobot) || bobot < 0)
     return Response.json({ error: "Data tidak valid" }, { status: 400 });
   const r = await prisma.question.updateMany({ where: { examId, tipe: b.tipe }, data: { bobot } });
+  revalidateTag(`exam-questions-${examId}`);
   return Response.json({ updated: r.count });
 }
 
@@ -64,5 +68,6 @@ export async function DELETE(req: Request, { params }: Ctx) {
   const qid = new URL(req.url).searchParams.get("qid");
   if (!qid) return Response.json({ error: "qid" }, { status: 400 });
   await prisma.question.deleteMany({ where: { id: qid, examId } });
+  revalidateTag(`exam-questions-${examId}`);
   return Response.json({ ok: true });
 }

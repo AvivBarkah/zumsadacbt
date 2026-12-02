@@ -1,8 +1,22 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 import { loadSession } from "@/lib/session";
 import { LETTERS, shuffleSeeded } from "@/lib/util";
 
 export const dynamic = "force-dynamic";
+
+function getExamQuestionsCached(examId: string) {
+  return unstable_cache(
+    async () =>
+      prisma.question.findMany({
+        where: { examId },
+        orderBy: { urutan: "asc" },
+        select: { id: true, tipe: true, teks: true, opsi: true },
+      }),
+    ["exam-questions", examId],
+    { tags: [`exam-questions-${examId}`], revalidate: 3600 }
+  )();
+}
 
 // Soal untuk siswa. TIDAK pernah menyertakan kunci jawaban.
 export async function GET() {
@@ -19,10 +33,7 @@ export async function GET() {
   if (sub.selesai) return Response.json(base);
 
   const [qs, ans] = await Promise.all([
-    prisma.question.findMany({
-      where: { examId: exam.id },
-      orderBy: { urutan: "asc" },
-    }),
+    getExamQuestionsCached(exam.id),
     prisma.answer.findMany({ where: { submissionId: sub.id } }),
   ]);
 

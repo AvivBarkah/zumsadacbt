@@ -19,6 +19,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import CustomSelect from "@/components/CustomSelect";
 
 type Exam = {
   id: string;
@@ -85,34 +86,32 @@ function DateTime24Input({
         value={datePart}
         onChange={(e) => update(e.target.value, hour, minute)}
       />
-      <div className="flex h-10 items-center rounded-xl border border-[#e2e8f0] bg-white px-2 text-xs font-bold text-[#0f172a] focus-within:border-[#0d9488] dark:border-slate-700 dark:bg-slate-800 dark:text-white">
-        <select
-          aria-label="Jam (24 jam)"
-          className="cursor-pointer bg-transparent outline-none"
+      <div className="flex items-center gap-1">
+        <CustomSelect
+          ariaLabel="Jam (24 jam)"
+          className="w-[68px]"
+          buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs font-bold text-[#0f172a] hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          menuClassName="w-20"
           value={hour}
-          onChange={(e) => update(datePart, e.target.value, minute)}
-        >
-          <option value="">--</option>
-          {Array.from({ length: 24 }, (_, i) => pad2(i)).map((h) => (
-            <option key={h} value={h} className="text-slate-900">
-              {h}
-            </option>
-          ))}
-        </select>
-        <span className="px-0.5 text-slate-400">:</span>
-        <select
-          aria-label="Menit"
-          className="cursor-pointer bg-transparent outline-none"
+          onChange={(val) => update(datePart, val, minute)}
+          options={[
+            { value: "", label: "--" },
+            ...Array.from({ length: 24 }, (_, i) => ({ value: pad2(i), label: pad2(i) })),
+          ]}
+        />
+        <span className="text-xs font-bold text-slate-400">:</span>
+        <CustomSelect
+          ariaLabel="Menit"
+          className="w-[68px]"
+          buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-white px-2.5 text-xs font-bold text-[#0f172a] hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+          menuClassName="w-20"
           value={minute}
-          onChange={(e) => update(datePart, hour, e.target.value)}
-        >
-          <option value="">--</option>
-          {Array.from({ length: 12 }, (_, i) => pad2(i * 5)).map((m) => (
-            <option key={m} value={m} className="text-slate-900">
-              {m}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => update(datePart, hour, val)}
+          options={[
+            { value: "", label: "--" },
+            ...Array.from({ length: 12 }, (_, i) => ({ value: pad2(i * 5), label: pad2(i * 5) })),
+          ]}
+        />
       </div>
     </div>
   );
@@ -428,26 +427,30 @@ export default function AdminUjianPage() {
 
       {/* Filter & Search Bar */}
       <div className="grid gap-3 rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-3">
-        <select
+        <CustomSelect
+          ariaLabel="Filter Tingkat"
+          buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           value={filterTingkat}
-          onChange={(e) => setFilterTingkat(e.target.value)}
-          className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-        >
-          <option value="">Semua Tingkat (X, XI, XII)</option>
-          <option value="X">Kelas X</option>
-          <option value="XI">Kelas XI</option>
-          <option value="XII">Kelas XII</option>
-        </select>
+          onChange={setFilterTingkat}
+          options={[
+            { value: "", label: "Semua Tingkat (X, XI, XII)" },
+            { value: "X", label: "Kelas X" },
+            { value: "XI", label: "Kelas XI" },
+            { value: "XII", label: "Kelas XII" },
+          ]}
+        />
 
-        <select
+        <CustomSelect
+          ariaLabel="Filter Status"
+          buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
           value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-          className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-        >
-          <option value="">Semua Status</option>
-          <option value="AKTIF">Aktif</option>
-          <option value="NONAKTIF">Nonaktif</option>
-        </select>
+          onChange={setFilterStatus}
+          options={[
+            { value: "", label: "Semua Status" },
+            { value: "AKTIF", label: "Aktif" },
+            { value: "NONAKTIF", label: "Nonaktif" },
+          ]}
+        />
 
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
