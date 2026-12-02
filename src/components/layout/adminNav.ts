@@ -1,11 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  Activity,
   BarChart3,
   BookOpen,
   ClipboardCheck,
-  Database,
-  FileText,
-  GraduationCap,
   LayoutDashboard,
   Settings,
   ShieldCheck,
@@ -34,7 +32,7 @@ export type NavGroup = {
 
 export const ADMIN_NAV_GROUPS: NavGroup[] = [
   {
-    header: "HOME",
+    header: "BERANDA",
     items: [
       {
         name: "Dashboard",
@@ -42,29 +40,22 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
         icon: LayoutDashboard,
         keywords: "beranda ringkasan statistik status ujian",
       },
+    ],
+  },
+  {
+    header: "PERSIAPAN",
+    items: [
       {
-        name: "Data Umum",
-        icon: Database,
-        submenu: [
-          {
-            name: "Siswa & Kelas",
-            href: "/admin/siswa",
-            icon: Users,
-            keywords: "peserta daftar manual impor csv kelas jurusan",
-          },
-        ],
+        name: "Siswa & Kelas",
+        href: "/admin/siswa",
+        icon: Users,
+        keywords: "peserta daftar manual impor csv kelas jurusan",
       },
       {
-        name: "Data Ujian",
+        name: "Ujian & Bank Soal",
+        href: "/admin/ujian",
         icon: BookOpen,
-        submenu: [
-          {
-            name: "Ujian & Bank Soal",
-            href: "/admin/ujian",
-            icon: BookOpen,
-            keywords: "jadwal soal pg isian anti cheat durasi",
-          },
-        ],
+        keywords: "jadwal soal pg isian durasi acak",
       },
     ],
   },
@@ -72,39 +63,38 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     header: "PELAKSANAAN",
     items: [
       {
-        name: "Pelaksanaan Ujian",
-        icon: GraduationCap,
-        submenu: [
-          {
-            name: "Keamanan Ujian",
-            href: "/admin/keamanan",
-            icon: ShieldCheck,
-            keywords: "anti cheat pengawasan fullscreen copy paste pindah tab",
-          },
-          {
-            name: "Rekap & Nilai",
-            href: "/admin/rekap",
-            icon: BarChart3,
-            keywords: "nilai pelanggaran reset perangkat ekspor hasil",
-          },
-          {
-            name: "Koreksi Isian",
-            href: "/admin/koreksi",
-            icon: ClipboardCheck,
-            keywords: "nilai uraian esai koreksi manual",
-          },
-          {
-            name: "Lembar Kerja (PDF)",
-            href: "/admin/lembar-kerja",
-            icon: FileText,
-            keywords: "cetak pdf jawaban siswa",
-          },
-        ],
+        name: "Monitor Live",
+        href: "/admin/monitor",
+        icon: Activity,
+        keywords: "pantau live pengawas peserta aktif pelanggaran lepas kunci perangkat",
+      },
+      {
+        name: "Keamanan Ujian",
+        href: "/admin/keamanan",
+        icon: ShieldCheck,
+        keywords: "anti cheat pengawasan fullscreen copy paste pindah tab",
       },
     ],
   },
   {
-    header: "PENGATURAN",
+    header: "HASIL UJIAN",
+    items: [
+      {
+        name: "Koreksi Isian",
+        href: "/admin/koreksi",
+        icon: ClipboardCheck,
+        keywords: "nilai uraian esai koreksi manual",
+      },
+      {
+        name: "Rekap & Nilai",
+        href: "/admin/rekap",
+        icon: BarChart3,
+        keywords: "nilai pelanggaran ekspor hasil lembar kerja pdf cetak",
+      },
+    ],
+  },
+  {
+    header: "SISTEM",
     items: [
       {
         name: "Pengaturan Akun",

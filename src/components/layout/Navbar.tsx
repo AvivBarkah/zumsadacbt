@@ -51,7 +51,7 @@ export default function Navbar({
   // Sync Dark Mode dari localStorage
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("garudaCBT.darkMode") === "1";
+      const saved = localStorage.getItem("zumsadaCBT.darkMode") === "1";
       setIsDark(saved);
       document.documentElement.classList.toggle("dark", saved);
     } catch {}
@@ -131,7 +131,7 @@ export default function Navbar({
     setIsDark(next);
     document.documentElement.classList.toggle("dark", next);
     try {
-      localStorage.setItem("garudaCBT.darkMode", next ? "1" : "0");
+      localStorage.setItem("zumsadaCBT.darkMode", next ? "1" : "0");
     } catch {}
   };
 

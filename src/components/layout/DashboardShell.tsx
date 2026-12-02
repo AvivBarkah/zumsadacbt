@@ -22,7 +22,7 @@ export default function DashboardShell({
 
   useEffect(() => {
     try {
-      setCollapsed(localStorage.getItem("garudaCBT.sidebarCollapsed") === "1");
+      setCollapsed(localStorage.getItem("zumsadaCBT.sidebarCollapsed") === "1");
     } catch {}
   }, []);
 
@@ -33,7 +33,7 @@ export default function DashboardShell({
       setCollapsed((prev) => {
         const next = !prev;
         try {
-          localStorage.setItem("garudaCBT.sidebarCollapsed", next ? "1" : "0");
+          localStorage.setItem("zumsadaCBT.sidebarCollapsed", next ? "1" : "0");
         } catch {}
         return next;
       });
