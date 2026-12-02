@@ -5,7 +5,14 @@ import Combobox from "../components/Combobox";
 import { UserPlus, X } from "lucide-react";
 
 type Siswa = { id: string; nama: string; noAbsen: number; jurusan: string; jenisKelamin?: string | null };
-type ExamInfo = { id: string; tingkat: string; judul: string };
+type ExamInfo = {
+  id: string;
+  tingkat: string;
+  judul: string;
+  durasiMenit?: number;
+  minMenit?: number;
+  _count?: { questions: number };
+};
 type DeviceSession =
   | { status: "NONE" }
   | {
@@ -895,6 +902,13 @@ export default function Home() {
                     {activeExam?.judul || "-"}
                   </span>
                 </div>
+                <div className="flex items-center justify-between gap-3 py-3">
+                  <span className="text-xs text-slate-500">Detail Ujian</span>
+                  <span className="text-right text-xs font-semibold text-slate-700">
+                    {activeExam?._count?.questions ?? "-"} soal &middot;{" "}
+                    {activeExam?.durasiMenit ?? 60} menit (Min. {activeExam?.minMenit ?? 30} mnt)
+                  </span>
+                </div>
               </div>
 
               <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-xs font-medium text-slate-700 transition hover:border-slate-300">
@@ -914,16 +928,20 @@ export default function Home() {
                   <svg className="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                  <span>Peraturan Ujian</span>
+                  <span>Hal yang Perlu Diperhatikan</span>
                 </div>
-                <ul className="mt-2 space-y-1 pl-1 text-amber-900/90">
+                <ul className="mt-2 space-y-1.5 pl-1 text-amber-900/90">
                   <li className="flex items-start gap-2">
                     <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                    <span>Dilarang pindah tab/aplikasi atau <i>split screen</i> (tercatat otomatis).</span>
+                    <span>Pastikan <b>koneksi internet &amp; baterai cukup</b>, serta aktifkan mode <b>Jangan Ganggu</b> agar notifikasi tidak memicu peringatan keluar.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                    <span>Tetap dalam mode layar penuh; dilarang salin/tempel dan tombol kembali.</span>
+                    <span>Dilarang pindah aplikasi/tab, menyalin teks, atau menekan tombol kembali selama ujian (pelanggaran tercatat otomatis).</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                    <span>Jawaban tersimpan otomatis. Jika aplikasi tertutup, buka kembali dan masuk dengan <b>identitas yang sama</b>.</span>
                   </li>
                   <li className="flex items-start gap-2">
                     <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />

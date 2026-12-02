@@ -60,6 +60,8 @@ export default function Ujian() {
   const router = useRouter();
   const [d, setD] = useState<Data | null>(null);
   const [ans, setAns] = useState<Record<string, string>>({});
+  const [ragu, setRagu] = useState<Record<string, boolean>>({});
+  const [showTour, setShowTour] = useState(false);
   const [reviewChecked, setReviewChecked] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [fontSize, setFontSize] = useState(16);
@@ -143,6 +145,14 @@ export default function Ujian() {
           dirty.current = true;
         }
       }
+      let localRagu: Record<string, boolean> = {};
+      try {
+        localRagu = JSON.parse(localStorage.getItem("cbt_ragu_" + j.mulai) || "{}");
+      } catch {}
+      setRagu(localRagu);
+      try {
+        if (!sessionStorage.getItem("cbt_tour_" + j.mulai)) setShowTour(true);
+      } catch {}
       setAns(merged);
       setNow(Date.now() + offset.current);
       setD(j);
@@ -209,7 +219,12 @@ export default function Ujian() {
         );
       }
     } catch {}
-    if (d?.mulai) localStorage.removeItem("cbt_ans_" + d.mulai);
+    if (d?.mulai) {
+      try {
+        localStorage.removeItem("cbt_ans_" + d.mulai);
+        localStorage.removeItem("cbt_ragu_" + d.mulai);
+      } catch {}
+    }
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
@@ -253,6 +268,13 @@ export default function Ujian() {
       localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
     } catch {}
   }, [ans, d?.mulai]);
+
+  useEffect(() => {
+    if (!d?.mulai) return;
+    try {
+      localStorage.setItem("cbt_ragu_" + d.mulai, JSON.stringify(ragu));
+    } catch {}
+  }, [ragu, d?.mulai]);
 
   // Deteksi anti-cheat (mode peringatan + catat log, sesuai pengaturan ujian di admin)
   useEffect(() => {
@@ -566,10 +588,9 @@ export default function Ujian() {
 
           {/* 3-Column Exam Header (.cbt-exam-header) */}
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 border-b border-[#f1f5f9] bg-white px-3 py-2.5 sm:gap-2 sm:px-5 sm:py-3.5">
-            {/* Left: Soal [N] / total + desktop chip */}
+            {/* Left: [N] / total + desktop chip */}
             <div className="flex min-w-0 items-center justify-start">
               <div className="inline-flex h-[34px] items-center gap-1 whitespace-nowrap text-[12.8px] font-semibold text-[#64748b] sm:h-[38px] sm:gap-1.5 sm:text-[14px]">
-                <span>Soal</span>
                 <span className="inline-flex h-[32px] min-w-[30px] items-center justify-center rounded-[8px] bg-[#0d9488] px-1.5 text-[13.5px] font-bold text-white sm:h-[36px] sm:min-w-[36px] sm:rounded-[10px] sm:px-2.5 sm:text-[14.5px]">
                   {soal ? soal.no : "-"}
                 </span>
@@ -580,8 +601,8 @@ export default function Ujian() {
               </span>
             </div>
 
-            {/* Center: Segmented A- | A+ (.cbt-font-controls) */}
-            <div className="flex items-center justify-center">
+            {/* Center: Segmented A- | A+ + Ragu-ragu */}
+            <div className="flex items-center justify-center gap-1.5">
               <div
                 role="group"
                 aria-label="Ukuran huruf"
@@ -591,7 +612,7 @@ export default function Ujian() {
                   type="button"
                   onClick={() => changeFont(-1)}
                   title="Perkecil teks"
-                  className="inline-flex h-[26px] min-w-[36px] items-center justify-center rounded-[7px] px-1.5 text-[13px] font-bold text-[#1e293b] transition active:scale-95 hover:bg-white hover:text-[#0f766e] hover:shadow-sm sm:h-[30px] sm:min-w-[44px] sm:rounded-[9px] sm:text-[14px]"
+                  className="inline-flex h-[26px] min-w-[32px] items-center justify-center rounded-[7px] px-1.5 text-[12.5px] font-bold text-[#1e293b] transition active:scale-95 hover:bg-white hover:text-[#0f766e] hover:shadow-sm sm:h-[30px] sm:min-w-[40px] sm:rounded-[9px] sm:text-[14px]"
                 >
                   A-
                 </button>
@@ -600,11 +621,30 @@ export default function Ujian() {
                   type="button"
                   onClick={() => changeFont(1)}
                   title="Perbesar teks"
-                  className="inline-flex h-[26px] min-w-[36px] items-center justify-center rounded-[7px] px-1.5 text-[13px] font-bold text-[#1e293b] transition active:scale-95 hover:bg-white hover:text-[#0f766e] hover:shadow-sm sm:h-[30px] sm:min-w-[44px] sm:rounded-[9px] sm:text-[14px]"
+                  className="inline-flex h-[26px] min-w-[32px] items-center justify-center rounded-[7px] px-1.5 text-[12.5px] font-bold text-[#1e293b] transition active:scale-95 hover:bg-white hover:text-[#0f766e] hover:shadow-sm sm:h-[30px] sm:min-w-[40px] sm:rounded-[9px] sm:text-[14px]"
                 >
                   A+
                 </button>
               </div>
+              {soal && (
+                <button
+                  type="button"
+                  onClick={() => setRagu((prev) => ({ ...prev, [soal.id]: !prev[soal.id] }))}
+                  title="Tandai ragu-ragu"
+                  className={`inline-flex h-[34px] items-center gap-1 whitespace-nowrap rounded-[10px] border px-2 text-[11.5px] font-bold transition active:scale-95 sm:h-[38px] sm:rounded-[12px] sm:px-2.5 sm:text-xs ${
+                    ragu[soal.id]
+                      ? "border-[#f59e0b] bg-[#fffbeb] text-[#b45309] shadow-sm"
+                      : "border-[#e2e8f0] bg-white text-[#64748b] hover:border-[#f59e0b]/60 hover:text-[#b45309]"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      ragu[soal.id] ? "bg-[#f59e0b]" : "bg-slate-300"
+                    }`}
+                  />
+                  <span>Ragu</span>
+                </button>
+              )}
             </div>
 
             {/* Right: Fixed-width Soft-Rose Timer Pill (.cbt-timer-pill) */}
@@ -824,6 +864,7 @@ export default function Ujian() {
                   const active = idx === currentIdx;
                   const val = (ans[item.id] || "").trim();
                   const done = val.length > 0;
+                  const isRagu = !!ragu[item.id];
                   return (
                     <button
                       key={item.id}
@@ -835,16 +876,24 @@ export default function Ujian() {
                       className={`relative flex h-[48px] items-center justify-center rounded-[10px] border text-[14px] font-bold transition active:scale-95 ${
                         active
                           ? "border-[#0d9488] bg-[#0d9488] text-white ring-2 ring-[#0d9488]/30 ring-offset-1"
+                          : isRagu
+                          ? "border-[#f59e0b] bg-[#fffbeb] text-[#b45309]"
                           : done
                           ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
                           : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f8fafc]"
                       }`}
                     >
                       <span>{item.no}</span>
-                      {done && (
-                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
-                          ✓
+                      {isRagu ? (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#f59e0b] text-[9px] font-bold text-white shadow-sm">
+                          ?
                         </span>
+                      ) : (
+                        done && (
+                          <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
+                            ✓
+                          </span>
+                        )
                       )}
                     </button>
                   );
@@ -853,12 +902,15 @@ export default function Ujian() {
             </div>
 
             {/* Legend (.cbt-modal-legend) */}
-            <div className="flex items-center justify-center gap-5 border-t border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-xs font-medium text-[#475569]">
+            <div className="flex flex-wrap items-center justify-center gap-4 border-t border-[#e2e8f0] bg-[#f8fafc] px-4 py-2.5 text-xs font-medium text-[#475569]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] bg-[#0d9488]" /> Aktif
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#10b981] bg-[#ecfdf5]" /> Terjawab
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[4px] border border-[#f59e0b] bg-[#fffbeb]" /> Ragu
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#cbd5e1] bg-white" /> Belum
@@ -933,6 +985,7 @@ export default function Ujian() {
               <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
                 {qs.map((item, idx) => {
                   const done = (ans[item.id] || "").trim().length > 0;
+                  const isRagu = !!ragu[item.id];
                   return (
                     <button
                       key={item.id}
@@ -943,16 +996,24 @@ export default function Ujian() {
                         setShowConfirm(false);
                       }}
                       className={`relative flex h-10 items-center justify-center rounded-lg border text-xs font-bold transition active:scale-95 ${
-                        done
+                        isRagu
+                          ? "border-[#f59e0b] bg-[#fffbeb] text-[#b45309]"
+                          : done
                           ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
                           : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >
                       <span>{item.no}</span>
-                      {done && (
-                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#059669] text-[8px] font-bold text-white">
-                          ✓
+                      {isRagu ? (
+                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#f59e0b] text-[8px] font-bold text-white">
+                          ?
                         </span>
+                      ) : (
+                        done && (
+                          <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#059669] text-[8px] font-bold text-white">
+                            ✓
+                          </span>
+                        )
                       )}
                     </button>
                   );
@@ -1140,6 +1201,68 @@ export default function Ujian() {
           </div>
         );
       })()}
+
+      {/* Tour Singkat Tampilan Ujian (muncul 1x saat masuk) */}
+      {showTour && !warn && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+          <div className="fixed inset-0 bg-[#0f172a]/60 sm:backdrop-blur-xs" />
+          <div className="relative w-full max-w-md overflow-hidden rounded-t-[24px] bg-white shadow-2xl sm:rounded-[20px]">
+            <div className="bg-[#0d9488] px-5 py-4 text-white">
+              <p className="text-[10.5px] font-bold uppercase tracking-widest text-teal-100">
+                Panduan Singkat
+              </p>
+              <h3 className="mt-0.5 text-base font-extrabold">Mengenal Tampilan Ujian</h3>
+            </div>
+            <div className="space-y-2.5 p-5 text-xs text-[#334155]">
+              <div className="flex items-start gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
+                <span className="shrink-0 rounded-lg bg-[#0d9488] px-2 py-1 text-[11px] font-bold text-white">
+                  1 / {totalSoal}
+                </span>
+                <p>
+                  Menunjukkan nomor soal yang sedang dibuka. Ketuk tombol <b>Daftar Soal</b> di bawah untuk melompat ke nomor tertentu.
+                </p>
+              </div>
+              <div className="flex items-start gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
+                <span className="shrink-0 rounded-lg border border-[#e2e8f0] bg-white px-2 py-1 text-[11px] font-bold text-[#0f172a]">
+                  A- / A+
+                </span>
+                <p>
+                  Untuk memperkecil atau memperbesar ukuran tulisan soal dan pilihan jawaban.
+                </p>
+              </div>
+              <div className="flex items-start gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-[#92400e]">
+                <span className="shrink-0 rounded-lg border border-[#f59e0b] bg-white px-2 py-1 text-[11px] font-bold text-[#b45309]">
+                  Ragu
+                </span>
+                <p>
+                  Tandai soal yang masih ragu-ragu agar mudah dicek ulang sebelum menekan <b>Selesai</b>.
+                </p>
+              </div>
+              <div className="flex items-start gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
+                <span className="shrink-0 rounded-lg border border-[#fecdd3] bg-[#fff1f2] px-2 py-1 text-[11px] font-bold text-[#e11d48]">
+                  Waktu
+                </span>
+                <p>
+                  Jawaban <b>tersimpan otomatis</b>. Tombol <b>Selesai</b> aktif setelah melewati waktu minimal pengerjaan.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowTour(false);
+                  try {
+                    if (d?.mulai) sessionStorage.setItem("cbt_tour_" + d.mulai, "1");
+                  } catch {}
+                }}
+                className="mt-2 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#0d9488] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#0f766e]"
+              >
+                Mengerti, Mulai Mengerjakan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
