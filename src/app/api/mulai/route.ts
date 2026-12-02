@@ -108,6 +108,21 @@ export async function POST(req: Request) {
     return Response.json({ error: `Jadwal ujian telah berakhir pada ${exam.selesaiAt.toLocaleString("id-ID")}.` }, { status: 403 });
   }
 
+  if (exam.antiCheat.includes("WAJIB_EXAMBRO")) {
+    const ua = (req.headers.get("user-agent") || "").toLowerCase();
+    const rawUa = exam.antiCheat.find((x) => x.startsWith("UA:"))?.slice(3) || "wv, exambro, riyo";
+    const patterns = rawUa
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    if (patterns.length > 0 && !patterns.some((p) => ua.includes(p))) {
+      return Response.json(
+        { error: "Ujian hanya dapat diakses melalui aplikasi Riyo Exambro (browser biasa tidak diizinkan)." },
+        { status: 403 }
+      );
+    }
+  }
+
   const nomorPeserta =
     rawNomor && rawNomor.length > 0
       ? rawNomor

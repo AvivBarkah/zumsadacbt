@@ -34,25 +34,36 @@ const ANTI_CHEAT_OPTIONS = [
     label: "Kunci Perangkat (Device Lock)",
     desc: "Kunci 1 identitas pada 1 perangkat. Matikan jika memakai Exambro yang me-reset sesi saat keluar (masuk ulang tetap tercatat di log pelanggaran).",
   },
+  {
+    key: "WAJIB_EXAMBRO",
+    label: "Wajib Aplikasi Exambro",
+    desc: "Blokir browser biasa (Chrome/Safari) dan hanya izinkan akses dari User-Agent Exambro/Riyo yang ditentukan di bawah.",
+  },
 ] as const;
 
 const RIYO_PRESET = ["KELUAR", "COPY_PASTE", "TOMBOL_BACK"] as const;
 
 export default function KeamananUjianPage() {
   const [antiCheat, setAntiCheat] = useState<string[]>([]);
+  const [exambroUa, setExambroUa] = useState("wv, exambro, riyo");
+  const [currentUa, setCurrentUa] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState("");
   const [err, setErr] = useState("");
 
   useEffect(() => {
+    if (typeof navigator !== "undefined") setCurrentUa(navigator.userAgent);
     fetch("/api/admin/keamanan")
       .then((r) => r.json())
-      .then((d) => setAntiCheat(d.antiCheat || []))
+      .then((d) => {
+        setAntiCheat(d.antiCheat || []);
+        if (d.exambroUa) setExambroUa(d.exambroUa);
+      })
       .finally(() => setLoading(false));
   }, []);
 
-  async function saveAntiCheat(next: string[]) {
+  async function saveAntiCheat(next: string[], nextUa = exambroUa) {
     setErr("");
     setSaving(true);
     const prev = antiCheat;
@@ -60,7 +71,7 @@ export default function KeamananUjianPage() {
     const r = await fetch("/api/admin/keamanan", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ antiCheat: next }),
+      body: JSON.stringify({ antiCheat: next, exambroUa: nextUa }),
     });
     setSaving(false);
     if (!r.ok) {
@@ -194,6 +205,40 @@ export default function KeamananUjianPage() {
                 </button>
               );
             })}
+          </div>
+
+          {/* Pengaturan Kata Kunci User-Agent Exambro */}
+          <div className="border-t border-[#f1f5f9] bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-900/60 sm:p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#0f766e] dark:text-teal-300">
+                  Kata Kunci User-Agent Exambro yang Diizinkan (Pisahkan dengan koma)
+                </label>
+                <p className="mt-0.5 text-[11px] text-[#64748b] dark:text-slate-400">
+                  Berlaku saat <b>Wajib Aplikasi Exambro</b> aktif. Default: <code>wv, exambro, riyo</code> (cocokkan untuk testing di Chrome dengan menambah misal <code>chrome</code> sementara).
+                </p>
+                <input
+                  value={exambroUa}
+                  onChange={(e) => setExambroUa(e.target.value)}
+                  placeholder="wv, exambro, riyo"
+                  className="mt-2 h-10 w-full rounded-xl border border-[#e2e8f0] bg-white px-3 text-xs font-semibold text-[#0f172a] outline-none focus:border-[#0d9488] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => saveAntiCheat(antiCheat, exambroUa)}
+                className="h-10 shrink-0 rounded-xl bg-[#0d9488] px-4 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e] disabled:opacity-60"
+              >
+                Simpan User-Agent
+              </button>
+            </div>
+            {currentUa && (
+              <p className="mt-2.5 break-all rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-[10.5px] text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                <span className="font-sans font-bold text-slate-500">User-Agent perangkat ini: </span>
+                {currentUa}
+              </p>
+            )}
           </div>
         </article>
       )}

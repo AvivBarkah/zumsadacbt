@@ -33,6 +33,7 @@ const Patch = z.object({
         "COPY_PASTE",
         "TOMBOL_BACK",
         "KUNCI_PERANGKAT",
+        "WAJIB_EXAMBRO",
       ])
     )
     .optional(),
