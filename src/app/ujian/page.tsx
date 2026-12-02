@@ -1219,7 +1219,15 @@ export default function Ujian() {
                   1 / {totalSoal}
                 </span>
                 <p>
-                  Menunjukkan nomor soal yang sedang dibuka. Ketuk tombol <b>Daftar Soal</b> di bawah untuk melompat ke nomor tertentu.
+                  Menunjukkan nomor soal yang sedang dibuka dan progres pengerjaan Anda.
+                </p>
+              </div>
+              <div className="flex items-start gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
+                <span className="shrink-0 rounded-lg border border-[#e2e8f0] bg-white px-2 py-1 text-[11px] font-bold text-[#0f172a]">
+                  Navigasi
+                </span>
+                <p>
+                  Gunakan tombol <b>Sebelumnya</b> &amp; <b>Berikutnya</b> (atau geser layar ke kiri/kanan), dan ketuk <b>Daftar Soal</b> di tengah bawah untuk melompat ke nomor mana saja.
                 </p>
               </div>
               <div className="flex items-start gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
