@@ -16,7 +16,8 @@ export async function GET(_: Request, { params }: Ctx) {
 }
 
 const Patch = z.object({
-  judul: z.string().min(1).optional(),
+  judul: z.string().trim().min(2, "Judul ujian minimal 2 karakter").optional(),
+  tingkat: z.enum(["X", "XI", "XII"]).optional(),
   durasiMenit: z.coerce.number().int().min(1).max(600).optional(),
   toleransiMenit: z.coerce.number().int().min(0).max(120).optional(),
   minMenit: z.coerce.number().int().min(0).max(600).optional(),
@@ -69,4 +70,15 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
   const exam = await prisma.exam.update({ where: { id }, data });
   return Response.json({ exam });
+}
+
+export async function DELETE(_: Request, { params }: Ctx) {
+  if (!(await isAdmin())) return unauthorized();
+  const { id } = await params;
+  try {
+    await prisma.exam.delete({ where: { id } });
+    return Response.json({ ok: true });
+  } catch {
+    return Response.json({ error: "Ujian tidak ditemukan" }, { status: 404 });
+  }
 }

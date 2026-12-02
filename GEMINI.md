@@ -23,3 +23,4 @@
 - **Pengaturan Keamanan & Tukar Perangkat:** Anti-cheat dikelola sebagai saklar global (tanpa deteksi `MUAT_ULANG`), dan kode tukar perangkat berlaku tanpa batas waktu kadaluarsa.
 - **Login Siswa:** Bertahap dari data seadanya saat ini menuju standar CBT Nasional (NISN/username, password, token ujian) bila data sudah lengkap.
 - **Stack Infrastruktur Target:** Next.js + TypeScript + Tailwind CSS (Vercel Hobby), Neon PostgreSQL (database), Cloudflare R2 (media gambar), dan Upstash Redis (heartbeat status live monitoring).
+- **Komponen UI Select / Dropdown:** Seluruh komponen pemilihan (`<select>`) dilarang memakai `<select>` bawaan browser; wajib menggunakan **Custom Select / Dropdown Select (Listbox)** agar tampilan konsisten, modern, dan mendukung mode terang/gelap di semua browser.
