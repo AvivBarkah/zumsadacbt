@@ -11,6 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import CustomSelect from "@/components/CustomSelect";
 
 type Bank = {
   id: string;
@@ -138,28 +139,30 @@ export default function BankSoalPage() {
 
       {/* Filter */}
       <div className="grid gap-3 rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-sm sm:grid-cols-3">
-        <select
+        <CustomSelect
+          buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white"
+          options={[
+            { value: "", label: "Semua Tingkat (X, XI, XII)" },
+            { value: "X", label: "Kelas X" },
+            { value: "XI", label: "Kelas XI" },
+            { value: "XII", label: "Kelas XII" },
+          ]}
           value={filterTingkat}
-          onChange={(e) => setFilterTingkat(e.target.value)}
-          className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
-        >
-          <option value="">Semua Tingkat (X, XI, XII)</option>
-          <option value="X">Kelas X</option>
-          <option value="XI">Kelas XI</option>
-          <option value="XII">Kelas XII</option>
-        </select>
+          onChange={setFilterTingkat}
+        />
 
-        <select
+        <CustomSelect
+          buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white"
+          options={[
+            { value: "", label: "Semua Kategori" },
+            { value: "MAPEL", label: "Mata Pelajaran" },
+            { value: "OLIMPIADE", label: "Olimpiade" },
+            { value: "TRYOUT", label: "Tryout" },
+            { value: "TES", label: "Tes / Lainnya" },
+          ]}
           value={filterKat}
-          onChange={(e) => setFilterKat(e.target.value)}
-          className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
-        >
-          <option value="">Semua Kategori</option>
-          <option value="MAPEL">Mata Pelajaran</option>
-          <option value="OLIMPIADE">Olimpiade</option>
-          <option value="TRYOUT">Tryout</option>
-          <option value="TES">Tes / Lainnya</option>
-        </select>
+          onChange={setFilterKat}
+        />
 
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -291,18 +294,19 @@ export default function BankSoalPage() {
                   <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">
                     Kategori
                   </label>
-                  <select
+                  <CustomSelect
+                    buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white"
+                    options={[
+                      { value: "MAPEL", label: "Mata Pelajaran" },
+                      { value: "OLIMPIADE", label: "Olimpiade" },
+                      { value: "TRYOUT", label: "Tryout" },
+                      { value: "TES", label: "Tes / Lainnya" },
+                    ]}
                     value={form.kategori}
-                    onChange={(e) =>
-                      setForm({ ...form, kategori: e.target.value as Bank["kategori"] })
+                    onChange={(val) =>
+                      setForm({ ...form, kategori: val as Bank["kategori"] })
                     }
-                    className="h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold outline-none focus:border-[#0d9488] focus:bg-white"
-                  >
-                    <option value="MAPEL">Mata Pelajaran</option>
-                    <option value="OLIMPIADE">Olimpiade</option>
-                    <option value="TRYOUT">Tryout</option>
-                    <option value="TES">Tes / Lainnya</option>
-                  </select>
+                  />
                 </div>
               </div>
               <div>

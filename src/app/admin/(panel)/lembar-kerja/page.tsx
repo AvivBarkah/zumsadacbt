@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, FileText, LoaderCircle, Printer } from "lucide-react";
 import Kop from "@/components/Kop";
 import { Teks } from "@/components/Teks";
+import CustomSelect from "@/components/CustomSelect";
 
 type Exam = { id: string; judul: string; tingkat: string };
 type Question = {
@@ -150,20 +151,17 @@ export default function LembarKerjaPage() {
 
         <div className="space-y-3 rounded-2xl border border-[#e2e8f0] bg-white p-3.5 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <select
-              className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488]"
+            <CustomSelect
+              className="w-full sm:w-64"
+              buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a]"
+              options={exams.map((e) => ({ value: e.id, label: e.judul }))}
               value={examId}
-              onChange={(e) => {
-                setExamId(e.target.value);
+              onChange={(val) => {
+                setExamId(val);
                 setSelectedKelas([]);
               }}
-            >
-              {exams.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.judul}
-                </option>
-              ))}
-            </select>
+              placeholder="Pilih Ujian"
+            />
 
             <label className="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#e2e8f0] px-3 text-xs font-bold text-[#0f172a] hover:bg-[#f0fdfa]">
               <input

@@ -16,6 +16,7 @@ import {
   Users,
 } from "lucide-react";
 import Kop from "@/components/Kop";
+import CustomSelect from "@/components/CustomSelect";
 
 type Row = {
   id: string;
@@ -207,42 +208,40 @@ export default function Rekap() {
       {/* Filter Bar */}
       <div className="no-print rounded-2xl border border-[#e2e8f0] bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
         <div className="grid gap-2 lg:grid-cols-[minmax(200px,1fr)_160px_170px_minmax(220px,1fr)_auto]">
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+          <CustomSelect
+            buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] hover:bg-white"
+            options={exams.map((exam) => ({ value: exam.id, label: exam.judul }))}
             value={examId}
-            onChange={(event) => {
-              setExamId(event.target.value);
+            onChange={(val) => {
+              setExamId(val);
               setKelas("");
             }}
-          >
-            {exams.map((exam) => (
-              <option key={exam.id} value={exam.id}>
-                {exam.judul}
-              </option>
-            ))}
-          </select>
+            placeholder="Pilih Ujian"
+          />
 
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+          <CustomSelect
+            buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] hover:bg-white"
+            options={[
+              { value: "", label: "Semua kelas" },
+              ...kelasOpt.map((item) => ({ value: item, label: item })),
+            ]}
             value={kelas}
-            onChange={(event) => setKelas(event.target.value)}
-          >
-            <option value="">Semua kelas</option>
-            {kelasOpt.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
+            onChange={setKelas}
+            placeholder="Semua kelas"
+          />
 
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+          <CustomSelect
+            buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] hover:bg-white"
+            options={[
+              { value: "", label: "Semua status" },
+              { value: "NORMAL", label: "Normal" },
+              { value: "PERIKSA", label: "Perlu diperiksa" },
+              { value: "CURIGA", label: "Mencurigakan" },
+            ]}
             value={statusFilter}
-            onChange={(event) => setStatusFilter(event.target.value)}
-          >
-            <option value="">Semua status</option>
-            <option value="NORMAL">Normal</option>
-            <option value="PERIKSA">Perlu diperiksa</option>
-            <option value="CURIGA">Mencurigakan</option>
-          </select>
+            onChange={setStatusFilter}
+            placeholder="Semua status"
+          />
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

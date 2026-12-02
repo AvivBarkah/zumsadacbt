@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { GraduationCap, Pencil, Plus, Search, Trash2, Upload, UserCheck, UserPlus, Users, X } from "lucide-react";
+import CustomSelect from "@/components/CustomSelect";
 
 type S = {
   id: string;
@@ -236,27 +237,27 @@ export default function DataSiswa() {
       {/* Filter Bar */}
       <div className="rounded-2xl border border-[#e2e8f0] bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
         <div className="grid gap-2 lg:grid-cols-[160px_160px_minmax(220px,1fr)_auto]">
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+          <CustomSelect
+            buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] hover:bg-white"
+            options={[
+              { value: "", label: "Semua kelas" },
+              ...kelas.map((x) => ({ value: x, label: x })),
+            ]}
             value={k}
-            onChange={(e) => setK(e.target.value)}
-          >
-            <option value="">Semua kelas</option>
-            {kelas.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
+            onChange={setK}
+            placeholder="Semua kelas"
+          />
 
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+          <CustomSelect
+            buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] hover:bg-white"
+            options={[
+              { value: "", label: "Semua jurusan" },
+              ...jurusanList.map((j) => ({ value: j, label: j })),
+            ]}
             value={jurusan}
-            onChange={(e) => setJurusan(e.target.value)}
-          >
-            <option value="">Semua jurusan</option>
-            {jurusanList.map((j) => (
-              <option key={j}>{j}</option>
-            ))}
-          </select>
+            onChange={setJurusan}
+            placeholder="Semua jurusan"
+          />
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -426,31 +427,27 @@ export default function DataSiswa() {
                   <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">
                     Jurusan
                   </label>
-                  <select
+                  <CustomSelect
+                    buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white"
+                    options={JURUSAN_DEFAULT.map((j) => ({ value: j, label: j }))}
                     value={form.jurusan}
-                    onChange={(e) => setForm({ ...form, jurusan: e.target.value })}
-                    className="h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold outline-none focus:border-[#0d9488] focus:bg-white"
-                  >
-                    {JURUSAN_DEFAULT.map((j) => (
-                      <option key={j} value={j}>
-                        {j}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setForm({ ...form, jurusan: val })}
+                  />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">
                     Jenis Kelamin
                   </label>
-                  <select
+                  <CustomSelect
+                    buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white"
+                    options={[
+                      { value: "", label: "- Opsional -" },
+                      { value: "L", label: "Laki-laki (L)" },
+                      { value: "P", label: "Perempuan (P)" },
+                    ]}
                     value={form.jenisKelamin}
-                    onChange={(e) => setForm({ ...form, jenisKelamin: e.target.value })}
-                    className="h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold outline-none focus:border-[#0d9488] focus:bg-white"
-                  >
-                    <option value="">- Opsional -</option>
-                    <option value="L">Laki-laki (L)</option>
-                    <option value="P">Perempuan (P)</option>
-                  </select>
+                    onChange={(val) => setForm({ ...form, jenisKelamin: val })}
+                  />
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-2">

@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import CustomSelect from "@/components/CustomSelect";
 import {
   Activity,
   AlertTriangle,
@@ -228,40 +229,38 @@ function MonitorContent() {
 
           {/* Filter Bar */}
           <div className="grid gap-3 rounded-2xl border border-[#e2e8f0] bg-white p-4 shadow-sm sm:grid-cols-3">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
-              Pilih Ujian
-              <select
+            <div className="block text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+              <span>Pilih Ujian</span>
+              <CustomSelect
+                className="mt-1 w-full"
+                buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white"
+                options={exams.map((ex) => ({
+                  value: ex.id,
+                  label: `${ex.isActive ? "[AKTIF] " : ""}${ex.judul} (Kelas ${ex.tingkat})`,
+                }))}
                 value={examId}
-                onChange={(e) => {
-                  setExamId(e.target.value);
+                onChange={(val) => {
+                  setExamId(val);
                   setKelas("");
                 }}
-                className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
-              >
-                {exams.map((ex) => (
-                  <option key={ex.id} value={ex.id}>
-                    {ex.isActive ? "[AKTIF] " : ""}
-                    {ex.judul} (Kelas {ex.tingkat})
-                  </option>
-                ))}
-              </select>
-            </label>
+                placeholder="Pilih Ujian"
+              />
+            </div>
 
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
-              Filter Kelas
-              <select
+            <div className="block text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
+              <span>Filter Kelas</span>
+              <CustomSelect
+                className="mt-1 w-full"
+                buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white"
+                options={[
+                  { value: "", label: "Semua Kelas" },
+                  ...kelasOpt.map((k) => ({ value: k, label: k })),
+                ]}
                 value={kelas}
-                onChange={(e) => setKelas(e.target.value)}
-                className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
-              >
-                <option value="">Semua Kelas</option>
-                {kelasOpt.map((k) => (
-                  <option key={k} value={k}>
-                    {k}
-                  </option>
-                ))}
-              </select>
-            </label>
+                onChange={setKelas}
+                placeholder="Semua Kelas"
+              />
+            </div>
 
             <label className="block text-[11px] font-bold uppercase tracking-wider text-[#64748b]">
               Cari Peserta

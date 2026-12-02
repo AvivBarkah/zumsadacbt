@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import CustomSelect from "./CustomSelect";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import Underline from "@tiptap/extension-underline";
@@ -81,16 +82,31 @@ export default function RichTextEditor({ value, onChange, placeholder = "Tulis s
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 bg-slate-50/80 p-2">
-        <select aria-label="Font teks" value={fontFamily} onChange={(event) => setFontFamily(event.target.value as "default" | "amiri" | "quran")} className="h-8 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-700 outline-none">
-          <option value="default">Sans</option>
-          <option value="amiri">Amiri</option>
-          <option value="quran">Amiri Quran</option>
-        </select>
-        <select aria-label="Ukuran teks" value={fontSize} onChange={(event) => setFontSize(Number(event.target.value))} className="h-8 w-16 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-700 outline-none">
-          {[14, 16, 18, 20, 22, 24, 28].map((size) => <option key={size} value={size}>{size}px</option>)}
-        </select>
+    <div className="rounded-xl border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-center gap-1 rounded-t-xl border-b border-slate-200 bg-slate-50/80 p-2">
+        <CustomSelect
+          ariaLabel="Font teks"
+          className="w-[118px]"
+          buttonClassName="h-8 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-700"
+          options={[
+            { value: "default", label: "Sans" },
+            { value: "amiri", label: "Amiri" },
+            { value: "quran", label: "Amiri Quran" },
+          ]}
+          value={fontFamily}
+          onChange={(val) => setFontFamily(val as "default" | "amiri" | "quran")}
+        />
+        <CustomSelect
+          ariaLabel="Ukuran teks"
+          className="w-[74px]"
+          buttonClassName="h-8 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-700"
+          options={[14, 16, 18, 20, 22, 24, 28].map((size) => ({
+            value: String(size),
+            label: `${size}px`,
+          }))}
+          value={String(fontSize)}
+          onChange={(val) => setFontSize(Number(val))}
+        />
         <div className="mx-1 h-5 w-px bg-slate-200" />
         <button type="button" title="Tebal" className={buttonClass(editor.isActive("bold"))} onClick={() => editor.chain().focus().toggleBold().run()}><Bold className="h-4 w-4" /></button>
         <button type="button" title="Miring" className={buttonClass(editor.isActive("italic"))} onClick={() => editor.chain().focus().toggleItalic().run()}><Italic className="h-4 w-4" /></button>

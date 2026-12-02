@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Check, ClipboardCheck, LoaderCircle, Search } from "lucide-react";
 import { Teks } from "@/components/Teks";
+import CustomSelect from "@/components/CustomSelect";
 
 type Exam = { id: string; judul: string; tingkat: string };
 type Soal = { id: string; urutan: number; tipe: string; teks: string; bobot: number };
@@ -119,40 +120,35 @@ export default function Koreksi() {
       {/* Filter Bar */}
       <div className="rounded-2xl border border-[#e2e8f0] bg-white p-3 shadow-[0_2px_12px_rgba(15,23,42,0.04)]">
         <div className="grid gap-2 lg:grid-cols-[minmax(190px,1fr)_160px_165px_minmax(180px,1fr)_auto]">
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+          <CustomSelect
+            buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] hover:bg-white"
+            options={exams.map((e) => ({ value: e.id, label: e.judul }))}
             value={examId}
-            onChange={(e) => setExamId(e.target.value)}
-          >
-            {exams.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.judul}
-              </option>
-            ))}
-          </select>
+            onChange={setExamId}
+            placeholder="Pilih Ujian"
+          />
 
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+          <CustomSelect
+            buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] hover:bg-white"
+            options={[
+              { value: "", label: "Semua kelas" },
+              ...kelasOpt.map((k) => ({ value: k, label: k })),
+            ]}
             value={kelas}
-            onChange={(e) => setKelas(e.target.value)}
-          >
-            <option value="">Semua kelas</option>
-            {kelasOpt.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
-          </select>
+            onChange={setKelas}
+            placeholder="Semua kelas"
+          />
 
-          <select
-            className="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white"
+          <CustomSelect
+            buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-xs font-bold text-[#0f172a] hover:bg-white"
+            options={soalList.map((s, i) => ({
+              value: s.id,
+              label: `Isian No. ${i + 1} (Maks ${s.bobot})`,
+            }))}
             value={qid}
-            onChange={(e) => setQid(e.target.value)}
-          >
-            {soalList.map((s, i) => (
-              <option key={s.id} value={s.id}>
-                Isian No. {i + 1} (Maks {s.bobot})
-              </option>
-            ))}
-          </select>
+            onChange={setQid}
+            placeholder="Pilih Soal"
+          />
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

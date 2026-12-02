@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Teks } from "@/components/Teks";
 import RichTextEditor from "@/components/RichTextEditor";
+import CustomSelect from "@/components/CustomSelect";
 
 type Q = {
   id?: string;
@@ -394,21 +395,23 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
                               }}
                             />
 
-                            <select
-                              aria-label={`Arah teks opsi ${letter}`}
+                            <CustomSelect
+                              ariaLabel={`Arah teks opsi ${letter}`}
+                              className="w-[82px] shrink-0"
+                              buttonClassName="h-10 rounded-lg border border-[#e2e8f0] bg-white px-2 text-[11px] font-bold text-[#64748b]"
+                              options={[
+                                { value: "auto", label: "Auto" },
+                                { value: "ar", label: "Arab" },
+                                { value: "ltr", label: "Latin" },
+                              ]}
                               value={mode}
-                              onChange={(event) =>
+                              onChange={(val) =>
                                 setOptionModes((modes) => ({
                                   ...modes,
-                                  [index]: event.target.value as "auto" | "ar" | "ltr",
+                                  [index]: val as "auto" | "ar" | "ltr",
                                 }))
                               }
-                              className="h-10 shrink-0 rounded-lg border border-[#e2e8f0] bg-white px-2 text-[11px] font-bold text-[#64748b] outline-none"
-                            >
-                              <option value="auto">Auto</option>
-                              <option value="ar">Arab</option>
-                              <option value="ltr">Latin</option>
-                            </select>
+                            />
                           </div>
                         </div>
                       );
@@ -633,17 +636,16 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
                     <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">
                       Pilih Bank Soal
                     </label>
-                    <select
+                    <CustomSelect
+                      buttonClassName="h-10 rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold text-[#0f172a] hover:bg-white"
+                      options={banks.map((b) => ({
+                        value: b.id,
+                        label: `[Kelas ${b.tingkat}] ${b.judul} (${b._count.questions} soal)`,
+                      }))}
                       value={selectedBankId}
-                      onChange={(e) => loadBankQuestions(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold outline-none focus:border-[#0d9488] focus:bg-white"
-                    >
-                      {banks.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          [Kelas {b.tingkat}] {b.judul} ({b._count.questions} soal)
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => loadBankQuestions(val)}
+                      placeholder="Pilih Bank Soal"
+                    />
                   </div>
 
                   {bankLoading ? (

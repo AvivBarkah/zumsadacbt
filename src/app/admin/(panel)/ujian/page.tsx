@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import CustomSelect from "@/components/CustomSelect";
 import {
   AlertCircle,
   CalendarDays,
@@ -51,32 +52,26 @@ function DateTime24Input({
           onChange(d ? `${d}T${hour}:${minute}` : "");
         }}
       />
-      <div className="flex h-10 shrink-0 items-center gap-0.5 rounded-xl border border-[#e2e8f0] bg-white px-2 text-xs font-semibold text-[#0f172a] focus-within:border-[#0d9488]">
-        <select
-          aria-label="Jam (24 jam)"
-          className="cursor-pointer bg-transparent font-mono outline-none"
+      <div className="flex h-10 shrink-0 items-center gap-1 rounded-xl border border-[#e2e8f0] bg-white px-1.5 text-xs font-semibold text-[#0f172a]">
+        <CustomSelect
+          ariaLabel="Jam (24 jam)"
+          className="w-[52px]"
+          buttonClassName="h-7 rounded-lg bg-transparent px-1.5 font-mono text-xs font-semibold text-[#0f172a] hover:bg-slate-100"
+          menuClassName="w-[68px]"
+          options={HOURS_24.map((h) => ({ value: h, label: h }))}
           value={hour}
-          onChange={(e) => onChange(`${datePart || todayLocal()}T${e.target.value}:${minute}`)}
-        >
-          {HOURS_24.map((h) => (
-            <option key={h} value={h}>
-              {h}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => onChange(`${datePart || todayLocal()}T${val}:${minute}`)}
+        />
         <span className="text-[#64748b]">:</span>
-        <select
-          aria-label="Menit"
-          className="cursor-pointer bg-transparent font-mono outline-none"
+        <CustomSelect
+          ariaLabel="Menit"
+          className="w-[52px]"
+          buttonClassName="h-7 rounded-lg bg-transparent px-1.5 font-mono text-xs font-semibold text-[#0f172a] hover:bg-slate-100"
+          menuClassName="w-[68px]"
+          options={MINUTES_60.map((m) => ({ value: m, label: m }))}
           value={minute}
-          onChange={(e) => onChange(`${datePart || todayLocal()}T${hour}:${e.target.value}`)}
-        >
-          {MINUTES_60.map((m) => (
-            <option key={m} value={m}>
-              {m}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => onChange(`${datePart || todayLocal()}T${hour}:${val}`)}
+        />
       </div>
     </div>
   );

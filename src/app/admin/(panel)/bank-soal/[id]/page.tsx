@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Teks } from "@/components/Teks";
 import RichTextEditor from "@/components/RichTextEditor";
+import CustomSelect from "@/components/CustomSelect";
 
 type Q = {
   id?: string;
@@ -398,20 +399,22 @@ export default function BankSoalDetail({ params }: { params: Promise<{ id: strin
                             setForm({ ...form, opsi: next });
                           }}
                         />
-                        <select
+                        <CustomSelect
+                          className="w-[82px] shrink-0"
+                          buttonClassName="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2 text-[11px] font-bold text-slate-600"
+                          options={[
+                            { value: "auto", label: "Auto" },
+                            { value: "ar", label: "Arab" },
+                            { value: "ltr", label: "Latin" },
+                          ]}
                           value={mode}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             setOptionModes({
                               ...optionModes,
-                              [idx]: e.target.value as "auto" | "ar" | "ltr",
+                              [idx]: val as "auto" | "ar" | "ltr",
                             })
                           }
-                          className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-1.5 text-[11px] font-bold text-slate-600"
-                        >
-                          <option value="auto">Auto</option>
-                          <option value="ar">Arab</option>
-                          <option value="ltr">Latin</option>
-                        </select>
+                        />
                       </div>
                     );
                   })}
