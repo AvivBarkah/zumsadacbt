@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { DEVICE_COOKIE, STUDENT_COOKIE, makeDeviceToken } from "@/lib/auth";
-import { clientIp, normalizeJurusan, randomSeed, tingkatOf } from "@/lib/util";
+import { clientIp, normalizeJurusan, normalizeNama, randomSeed, tingkatOf } from "@/lib/util";
 import { deadline } from "@/lib/score";
 
 const Body = z.object({
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     student = await prisma.student.findUnique({ where: { id: studentId } });
   } else if (manual) {
     const kelas = manual.ruangKelas.toUpperCase().replace(/\s+/g, "-");
-    const nama = manual.nama.replace(/\s+/g, " ").trim();
+    const nama = normalizeNama(manual.nama);
 
     student = await prisma.student.findFirst({
       where: { ruangKelas: kelas, nama: { equals: nama, mode: "insensitive" } },
@@ -158,29 +158,52 @@ export async function POST(req: Request) {
     }
 
     if (sub.deviceId && sub.deviceId !== deviceId) {
-      const answered = await prisma.answer.findMany({
-        where: { submissionId: sub.id, jawaban: { not: "" } },
-        select: { question: { select: { tipe: true } } },
-      });
-      const pgAnswered = answered.filter((a) => a.question.tipe === "PG").length;
-      const isianAnswered = answered.length - pgAnswered;
-      return Response.json(
-        {
-          error: "Identitas ini sedang aktif di perangkat lain.",
-          code: "CONFLICT_DEVICE",
-          conflict: {
-            submissionId: sub.id,
-            mulai: sub.mulai.toISOString(),
-            swapCount: sub.swapCount,
-            canSwap: sub.swapCount < 1,
-            pgAnswered,
-            isianAnswered,
+      if (exam.antiCheat.includes("KUNCI_PERANGKAT")) {
+        const answered = await prisma.answer.findMany({
+          where: { submissionId: sub.id, jawaban: { not: "" } },
+          select: { question: { select: { tipe: true } } },
+        });
+        const pgAnswered = answered.filter((a) => a.question.tipe === "PG").length;
+        const isianAnswered = answered.length - pgAnswered;
+        return Response.json(
+          {
+            error: "Identitas ini sedang aktif di perangkat lain.",
+            code: "CONFLICT_DEVICE",
+            conflict: {
+              submissionId: sub.id,
+              mulai: sub.mulai.toISOString(),
+              swapCount: sub.swapCount,
+              canSwap: sub.swapCount < 1,
+              pgAnswered,
+              isianAnswered,
+            },
           },
-        },
-        { status: 409 }
-      );
-    }
-    if (!sub.deviceId) {
+          { status: 409 }
+        );
+      }
+
+      if (rawNomor && rawNomor.length > 0 && sub.nomorPeserta !== nomorPeserta) {
+        return Response.json(
+          { error: "Nomor peserta tidak sesuai dengan nomor yang terdaftar pada identitas ini." },
+          { status: 409 }
+        );
+      }
+
+      const [updatedSub] = await prisma.$transaction([
+        prisma.submission.update({
+          where: { id: sub.id },
+          data: { deviceId },
+        }),
+        prisma.violation.create({
+          data: {
+            submissionId: sub.id,
+            tipe: "PINDAH_PERANGKAT",
+            detail: "Masuk kembali setelah keluar aplikasi / sesi perangkat baru",
+          },
+        }),
+      ]);
+      sub = updatedSub;
+    } else if (!sub.deviceId) {
       sub = await prisma.submission.update({ where: { id: sub.id }, data: { deviceId, nomorPeserta } });
     } else if (rawNomor && rawNomor.length > 0 && sub.nomorPeserta !== nomorPeserta) {
       return Response.json(

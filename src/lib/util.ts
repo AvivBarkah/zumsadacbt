@@ -6,6 +6,15 @@ export function normalizeJurusan(j: string): string {
   return s;
 }
 
+/** Ubah nama menjadi Title Case (huruf awal tiap kata kapital). */
+export function normalizeNama(nama: string): string {
+  return (nama || "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .replace(/(^|\s)\S/g, (ch) => ch.toUpperCase());
+}
+
 /** "XII-A" -> "XII", "XI-C" -> "XI", "X-A" -> "X" */
 export function tingkatOf(kelas: string): string | null {
   const m = kelas.trim().toUpperCase().match(/^(XII|XI|X)\b/);

@@ -25,7 +25,16 @@ const Patch = z.object({
   acakSoal: z.boolean().optional(),
   acakOpsi: z.boolean().optional(),
   antiCheat: z
-    .array(z.enum(["KELUAR", "SPLIT_SCREEN", "KELUAR_FULLSCREEN", "COPY_PASTE", "TOMBOL_BACK"]))
+    .array(
+      z.enum([
+        "KELUAR",
+        "SPLIT_SCREEN",
+        "KELUAR_FULLSCREEN",
+        "COPY_PASTE",
+        "TOMBOL_BACK",
+        "KUNCI_PERANGKAT",
+      ])
+    )
     .optional(),
   isActive: z.boolean().optional(),
   mulaiAt: z.string().nullable().optional(),

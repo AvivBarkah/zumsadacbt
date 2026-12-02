@@ -29,6 +29,11 @@ const ANTI_CHEAT_OPTIONS = [
     label: "Blokir Tombol Kembali",
     desc: "Menahan tombol Back browser/HP agar siswa tidak keluar dari soal.",
   },
+  {
+    key: "KUNCI_PERANGKAT",
+    label: "Kunci Perangkat (Device Lock)",
+    desc: "Kunci 1 identitas pada 1 perangkat. Matikan jika memakai Exambro yang me-reset sesi saat keluar (masuk ulang tetap tercatat di log pelanggaran).",
+  },
 ] as const;
 
 export default function KeamananUjianPage() {

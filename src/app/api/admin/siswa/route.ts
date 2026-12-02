@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { isAdmin, unauthorized } from "@/lib/auth";
 import { importSiswaCsv } from "@/lib/importSiswa";
-import { normalizeJurusan } from "@/lib/util";
+import { normalizeJurusan, normalizeNama } from "@/lib/util";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     try {
       const student = await prisma.student.create({
         data: {
-          nama: parsed.data.nama,
+          nama: normalizeNama(parsed.data.nama),
           ruangKelas: parsed.data.ruangKelas.toUpperCase(),
           noAbsen: parsed.data.noAbsen,
           jurusan: normalizeJurusan(parsed.data.jurusan),
@@ -80,7 +80,7 @@ export async function PATCH(req: Request) {
     const student = await prisma.student.update({
       where: { id: parsed.data.id },
       data: {
-        nama: parsed.data.nama,
+        nama: normalizeNama(parsed.data.nama),
         ruangKelas: parsed.data.ruangKelas.toUpperCase(),
         noAbsen: parsed.data.noAbsen,
         jurusan: normalizeJurusan(parsed.data.jurusan),

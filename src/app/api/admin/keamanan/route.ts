@@ -10,6 +10,7 @@ const ALL_ANTI_CHEAT = [
   "KELUAR_FULLSCREEN",
   "COPY_PASTE",
   "TOMBOL_BACK",
+  "KUNCI_PERANGKAT",
 ] as const;
 
 const Body = z.object({
