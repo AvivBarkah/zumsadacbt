@@ -25,6 +25,7 @@ export async function GET() {
       judul: true,
       durasiMenit: true,
       minMenit: true,
+      antiCheat: true,
       _count: { select: { questions: true } },
     },
     orderBy: [{ mulaiAt: "asc" }, { createdAt: "asc" }],

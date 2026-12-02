@@ -11,6 +11,7 @@ type ExamInfo = {
   judul: string;
   durasiMenit?: number;
   minMenit?: number;
+  antiCheat?: string[];
   _count?: { questions: number };
 };
 type DeviceSession =
@@ -931,22 +932,56 @@ export default function Home() {
                   <span>Hal yang Perlu Diperhatikan</span>
                 </div>
                 <ul className="mt-2 space-y-1.5 pl-1 text-amber-900/90">
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                    <span>Pastikan <b>koneksi internet &amp; baterai cukup</b>, serta aktifkan mode <b>Jangan Ganggu</b> agar notifikasi tidak memicu peringatan keluar.</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                    <span>Dilarang pindah aplikasi/tab, menyalin teks, atau menekan tombol kembali selama ujian (pelanggaran tercatat otomatis).</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                    <span>Jawaban tersimpan otomatis. Jika aplikasi tertutup, buka kembali dan masuk dengan <b>identitas yang sama</b>.</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                    <span>Waktu ujian langsung berjalan setelah Anda menekan <b>Mulai</b>.</span>
-                  </li>
+                  {(() => {
+                    const ac = new Set(activeExam?.antiCheat || []);
+                    const larangan: string[] = [];
+                    if (ac.has("KELUAR")) larangan.push("pindah aplikasi/tab");
+                    if (ac.has("SPLIT_SCREEN")) larangan.push("layar terbagi (split screen)");
+                    if (ac.has("KELUAR_FULLSCREEN")) larangan.push("keluar layar penuh");
+                    if (ac.has("COPY_PASTE")) larangan.push("menyalin/menempel teks");
+                    if (ac.has("TOMBOL_BACK")) larangan.push("menekan tombol kembali");
+                    const lockDevice = ac.has("KUNCI_PERANGKAT");
+
+                    return (
+                      <>
+                        <li className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                          <span>
+                            Pastikan <b>koneksi internet &amp; baterai cukup</b>
+                            {ac.has("KELUAR")
+                              ? ", serta aktifkan mode Jangan Ganggu agar notifikasi tidak memicu peringatan keluar."
+                              : "."}
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                          {larangan.length > 0 ? (
+                            <span>
+                              Dilarang {larangan.join(", ")} selama ujian (pelanggaran tercatat otomatis).
+                            </span>
+                          ) : (
+                            <span>
+                              Pengawasan anti-curang tidak diaktifkan pada ujian ini (mode santai).
+                            </span>
+                          )}
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                          <span>
+                            {lockDevice
+                              ? "Ujian terkunci pada perangkat ini. Jawaban tersimpan otomatis."
+                              : "Jawaban tersimpan otomatis. Jika aplikasi tertutup, buka kembali dan masuk dengan identitas yang sama."}
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                          <span>
+                            Waktu ujian langsung berjalan setelah Anda menekan <b>Mulai</b>.
+                          </span>
+                        </li>
+                      </>
+                    );
+                  })()}
                 </ul>
               </div>
 
