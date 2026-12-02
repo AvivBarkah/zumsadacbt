@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   Check,
+  FolderOpen,
   LoaderCircle,
   Pencil,
   Plus,
@@ -46,6 +47,15 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
   const [optionModes, setOptionModes] = useState<Record<number, "auto" | "ar" | "ltr">>({});
   const editorRef = useRef<HTMLDivElement>(null);
 
+  // Modal Ambil dari Bank Soal
+  const [bankOpen, setBankOpen] = useState(false);
+  const [banks, setBanks] = useState<{ id: string; judul: string; mapel: string; tingkat: string; _count: { questions: number } }[]>([]);
+  const [selectedBankId, setSelectedBankId] = useState("");
+  const [bankQuestions, setBankQuestions] = useState<(Q & { id: string })[]>([]);
+  const [pickedIds, setPickedIds] = useState<Set<string>>(new Set());
+  const [bankLoading, setBankLoading] = useState(false);
+  const [copyingBank, setCopyingBank] = useState(false);
+
   const load = () =>
     fetch(`/api/admin/exams/${id}`)
       .then((r) => r.json())
@@ -54,6 +64,63 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
   useEffect(() => {
     load();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function openBankModal() {
+    setBankOpen(true);
+    setBankLoading(true);
+    try {
+      const r = await fetch("/api/admin/bank-soal");
+      const d = await r.json().catch(() => ({}));
+      const list = d.banks || [];
+      setBanks(list);
+      const firstId = list[0]?.id || "";
+      setSelectedBankId(firstId);
+      if (firstId) await loadBankQuestions(firstId);
+      else setBankQuestions([]);
+    } finally {
+      setBankLoading(false);
+    }
+  }
+
+  async function loadBankQuestions(bankId: string) {
+    setSelectedBankId(bankId);
+    setBankLoading(true);
+    try {
+      const r = await fetch(`/api/admin/bank-soal/${bankId}`);
+      const d = await r.json().catch(() => ({}));
+      const qs: (Q & { id: string })[] = d.bank?.questions || [];
+      setBankQuestions(qs);
+      setPickedIds(new Set(qs.map((q) => q.id)));
+    } finally {
+      setBankLoading(false);
+    }
+  }
+
+  async function copyFromBank() {
+    if (!selectedBankId || pickedIds.size === 0) return;
+    setCopyingBank(true);
+    try {
+      const r = await fetch(`/api/admin/exams/${id}/import-bank`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bankId: selectedBankId,
+          questionIds: Array.from(pickedIds),
+        }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setErr(d.error || "Gagal menyalin soal dari bank soal");
+        return;
+      }
+      setBankOpen(false);
+      setMsg(`${d.copied || 0} soal berhasil disalin dari Bank Soal.`);
+      setTimeout(() => setMsg(""), 2500);
+      load();
+    } finally {
+      setCopyingBank(false);
+    }
+  }
 
   function openEditor(q: Q) {
     setErr("");
@@ -156,7 +223,15 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
             </h1>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:flex">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={openBankModal}
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#0d9488] bg-[#f0fdfa] px-3.5 text-xs font-bold text-[#0f766e] transition hover:bg-teal-100 active:scale-[0.99]"
+            >
+              <FolderOpen className="h-4 w-4" />
+              <span>Ambil dari Bank Soal</span>
+            </button>
             <button
               type="button"
               onClick={() => openEditor(blank("PG"))}
@@ -168,7 +243,7 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
             <button
               type="button"
               onClick={() => openEditor(blank("ISIAN"))}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#0d9488] bg-white px-3.5 text-xs font-bold text-[#0f766e] transition hover:bg-[#f0fdfa] active:scale-[0.99]"
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl border border-[#e2e8f0] bg-white px-3.5 text-xs font-bold text-[#0f172a] transition hover:border-[#0d9488] hover:text-[#0f766e] active:scale-[0.99]"
             >
               <Plus className="h-4 w-4" />
               <span>Soal Isian</span>
@@ -522,6 +597,147 @@ export default function EditSoal({ params }: { params: Promise<{ id: string }> }
           </div>
         )}
       </div>
+
+      {/* Modal Ambil dari Bank Soal */}
+      {bankOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm"
+            onClick={() => !copyingBank && setBankOpen(false)}
+          />
+          <div className="relative flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
+            <div className="flex items-center justify-between bg-[#0f766e] px-6 py-4 text-white">
+              <div>
+                <h2 className="text-base font-bold">Ambil Soal dari Bank Soal</h2>
+                <p className="text-xs text-teal-100">
+                  Soal akan disalin ke ujian ini tanpa mengubah Bank Soal asli.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBankOpen(false)}
+                className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto p-6">
+              {banks.length === 0 && !bankLoading ? (
+                <div className="rounded-2xl border border-[#e2e8f0] bg-slate-50 p-6 text-center text-xs text-[#64748b]">
+                  Belum ada Bank Soal. Buat dulu di menu <b>Bank Soal</b>.
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-600">
+                      Pilih Bank Soal
+                    </label>
+                    <select
+                      value={selectedBankId}
+                      onChange={(e) => loadBankQuestions(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-semibold outline-none focus:border-[#0d9488] focus:bg-white"
+                    >
+                      {banks.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          [Kelas {b.tingkat}] {b.judul} ({b._count.questions} soal)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {bankLoading ? (
+                    <div className="flex items-center justify-center py-8 text-xs font-bold text-[#0d9488]">
+                      <LoaderCircle className="mr-2 h-5 w-5 animate-spin" /> Memuat soal...
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-xs font-bold text-[#64748b]">
+                        <span>{pickedIds.size} / {bankQuestions.length} soal dipilih</span>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPickedIds(new Set(bankQuestions.map((q) => q.id)))}
+                            className="text-[#0d9488] hover:underline"
+                          >
+                            Pilih Semua
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPickedIds(new Set())}
+                            className="text-slate-500 hover:underline"
+                          >
+                            Kosongkan
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="max-h-72 space-y-2 overflow-y-auto rounded-xl border border-[#e2e8f0] p-3">
+                        {bankQuestions.map((q) => {
+                          const checked = pickedIds.has(q.id);
+                          return (
+                            <label
+                              key={q.id}
+                              className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-xs transition ${
+                                checked ? "border-[#0d9488] bg-[#f0fdfa]" : "border-slate-100 bg-white"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  const next = new Set(pickedIds);
+                                  if (e.target.checked) next.add(q.id);
+                                  else next.delete(q.id);
+                                  setPickedIds(next);
+                                }}
+                                className="mt-0.5 h-4 w-4 accent-[#0d9488]"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <span className="font-extrabold text-[#0f766e]">
+                                  #{q.urutan} [{q.tipe}]{" "}
+                                </span>
+                                <span className="text-[#0f172a]">
+                                  {q.teks.replace(/<[^>]*>/g, "").slice(0, 120)}
+                                </span>
+                              </div>
+                            </label>
+                          );
+                        })}
+                        {bankQuestions.length === 0 && (
+                          <p className="py-6 text-center text-xs text-[#64748b]">
+                            Bank soal ini masih kosong.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-[#f1f5f9] bg-slate-50 px-6 py-4">
+              <button
+                type="button"
+                disabled={copyingBank}
+                onClick={() => setBankOpen(false)}
+                className="h-10 rounded-xl border border-[#e2e8f0] bg-white px-4 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={copyingBank || pickedIds.size === 0}
+                onClick={copyFromBank}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#0d9488] px-5 text-xs font-bold text-white hover:bg-[#0f766e] disabled:opacity-50"
+              >
+                {copyingBank && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                <span>Salin {pickedIds.size} Soal ke Ujian</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -113,3 +113,33 @@ model Violation {
 
   @@index([submissionId])
 }
+
+model QuestionBank {
+  id        String         @id @default(cuid())
+  judul     String
+  kategori  String         @default("MAPEL") // MAPEL | OLIMPIADE | TRYOUT | TES
+  mapel     String
+  tingkat   String         // "X" | "XI" | "XII"
+  deskripsi String?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  questions BankQuestion[]
+
+  @@index([tingkat, mapel])
+}
+
+model BankQuestion {
+  id        String       @id @default(cuid())
+  bankId    String
+  bank      QuestionBank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  urutan    Int
+  tipe      String       // "PG" | "ISIAN"
+  teks      String
+  opsi      String[]
+  kunci     String?
+  bobot     Float        @default(1)
+  topik     String?
+  createdAt DateTime     @default(now())
+
+  @@index([bankId])
+}

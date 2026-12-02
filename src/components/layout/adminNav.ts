@@ -4,6 +4,7 @@ import {
   BarChart3,
   BookOpen,
   ClipboardCheck,
+  FolderOpen,
   LayoutDashboard,
   Settings,
   ShieldCheck,
@@ -52,16 +53,22 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
         keywords: "peserta daftar manual impor csv kelas jurusan",
       },
       {
-        name: "Ujian & Bank Soal",
-        href: "/admin/ujian",
-        icon: BookOpen,
-        keywords: "jadwal soal pg isian durasi acak",
+        name: "Bank Soal",
+        href: "/admin/bank-soal",
+        icon: FolderOpen,
+        keywords: "koleksi soal word docx mapel kategori topik",
       },
     ],
   },
   {
     header: "PELAKSANAAN",
     items: [
+      {
+        name: "Ujian",
+        href: "/admin/ujian",
+        icon: BookOpen,
+        keywords: "jadwal soal pg isian durasi acak aktifkan",
+      },
       {
         name: "Monitor Live",
         href: "/admin/monitor",
