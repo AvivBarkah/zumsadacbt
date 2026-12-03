@@ -851,17 +851,16 @@ export default function Home() {
 
       {/* MODAL KONFIRMASI IDENTITAS */}
       {konfirm && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4">
           <div
             className="fixed inset-0 touch-none bg-slate-950/65 sm:bg-slate-950/60 sm:backdrop-blur-sm"
             onClick={() => !busy && setKonfirm(false)}
           />
-          <div className="relative flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+          <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:max-w-xl sm:rounded-3xl">
             <div
               className="shrink-0 px-6 py-5 text-white"
               style={{ background: "#0d9488" }}
             >
-              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/25 sm:hidden" />
               <div className="flex items-center justify-between">
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
@@ -877,7 +876,7 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="overflow-y-auto overscroll-contain p-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
               <div className="divide-y divide-dashed divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-1 text-sm">
                 <div className="flex items-center justify-between gap-3 py-3">
                   <span className="text-xs text-slate-500">Nama Peserta</span>
@@ -924,14 +923,14 @@ export default function Home() {
                 </span>
               </label>
 
-              <div className="mt-3.5 rounded-xl border border-amber-200/80 bg-amber-50 px-3.5 py-3 text-xs text-amber-900">
-                <div className="flex items-center gap-2 font-semibold text-amber-950">
+              <div className="mt-4 rounded-2xl border border-amber-300/80 bg-amber-50 px-4 py-3.5 text-[13.5px] leading-relaxed text-amber-950 sm:text-sm">
+                <div className="flex items-center gap-2 text-sm font-bold text-amber-950 sm:text-[15px]">
                   <svg className="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                   <span>Hal yang Perlu Diperhatikan</span>
                 </div>
-                <ul className="mt-2 space-y-1.5 pl-1 text-amber-900/90">
+                <ul className="mt-2.5 space-y-2 pl-1 text-amber-900">
                   {(() => {
                     const ac = new Set(activeExam?.antiCheat || []);
                     const larangan: string[] = [];
@@ -944,6 +943,12 @@ export default function Home() {
 
                     return (
                       <>
+                        <li className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
+                          <span>
+                            <b>Wajib menggunakan identitas sendiri.</b> Dilarang keras masuk memakai nama atau identitas siswa lain.
+                          </span>
+                        </li>
                         <li className="flex items-start gap-2">
                           <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
                           <span>
@@ -985,7 +990,10 @@ export default function Home() {
                 </ul>
               </div>
 
-              <div className="mt-5 grid grid-cols-2 gap-3">
+            </div>
+
+            <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-4 sm:px-6">
+              <div className="grid grid-cols-2 gap-3">
                 <button
                   type="button"
                   disabled={busy}
@@ -1031,7 +1039,7 @@ export default function Home() {
               <h2 className="mt-0.5 text-lg font-bold">Identitas Aktif di Perangkat Lain</h2>
             </div>
 
-            <div className="overflow-y-auto overscroll-contain p-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
               <div className="divide-y divide-dashed divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-1 text-xs">
                 <div className="flex items-center justify-between py-2.5">
                   <span className="text-slate-500">Mulai Dikerjakan</span>
@@ -1210,7 +1218,7 @@ export default function Home() {
               <h2 className="mt-0.5 text-lg font-bold">Kapan Daftar Manual Digunakan?</h2>
             </div>
 
-            <div className="overflow-y-auto overscroll-contain p-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
               <div className="rounded-xl border border-amber-200/80 bg-amber-50 px-4 py-3.5 text-xs leading-relaxed text-amber-950">
                 <p className="font-semibold">
                   Gunakan fitur ini hanya jika nama Anda benar-benar tidak ada di daftar ruang kelas (misalnya siswa pindahan atau belum terdata).
@@ -1270,7 +1278,7 @@ export default function Home() {
               <h2 className="mt-0.5 text-lg font-bold">Belum Ada Jadwal Ujian</h2>
             </div>
 
-            <div className="overflow-y-auto overscroll-contain p-6">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
               <div className="rounded-xl border border-amber-200/80 bg-amber-50 px-4 py-3.5 text-xs leading-relaxed text-amber-950">
                 <p className="font-semibold">
                   Saat ini belum ada ujian yang aktif atau dibuka untuk <b>Kelas {tingkat}</b>.
