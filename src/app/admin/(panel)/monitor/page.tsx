@@ -98,7 +98,7 @@ function MonitorContent() {
       if (!silent) setRefreshing(true);
       try {
         const r = await fetch(
-          `/api/admin/rekap?examId=${encodeURIComponent(examId)}&kelas=${encodeURIComponent(kelas)}`
+          `/api/admin/rekap?examId=${encodeURIComponent(examId)}&kelas=${encodeURIComponent(kelas)}&mode=monitor`
         );
         const d = await r.json().catch(() => ({}));
         setRows(d.rows || []);

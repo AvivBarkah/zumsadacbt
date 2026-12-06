@@ -234,7 +234,7 @@ export default function Ujian() {
   useEffect(() => {
     if (!d?.mulai) return;
     const t = setInterval(() => setNow(Date.now() + offset.current), 1000);
-    const s = setInterval(() => { if (dirty.current) simpan(); }, 15000);
+    const s = setInterval(() => { if (dirty.current) simpan(); }, 25000);
 
     const flushBeacon = () => {
       if (sent.current || !dirty.current || dirtyIds.current.size === 0) return;
@@ -439,7 +439,7 @@ export default function Ujian() {
     if (debounceTimer.current) window.clearTimeout(debounceTimer.current);
     debounceTimer.current = window.setTimeout(() => {
       if (dirty.current && !sent.current) simpan();
-    }, 3000);
+    }, 8000);
   };
 
   const handleTouchStart = (e: React.TouchEvent) => {

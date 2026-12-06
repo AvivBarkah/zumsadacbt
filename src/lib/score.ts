@@ -47,7 +47,7 @@ export function hitung(sub: Sub, questions: Q[]): Hasil {
 
 export type Status = "NORMAL" | "PERIKSA" | "CURIGA";
 
-export function statusPelanggaran(v: Sub["violations"]): {
+export function statusPelanggaran(v: { tipe: string; durasi: number | null }[]): {
   status: Status;
   keluar: number;
   totalDetik: number;

@@ -11,6 +11,72 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const examId = u.searchParams.get("examId") || "";
   const kelas = u.searchParams.get("kelas") || "";
+  const isMonitor = u.searchParams.get("mode") === "monitor" && u.searchParams.get("format") !== "csv";
+  if (isMonitor) {
+    const [exam, subs] = await Promise.all([
+      prisma.exam.findUnique({
+        where: { id: examId },
+        select: { id: true, judul: true, tingkat: true, durasiMenit: true, toleransiMenit: true },
+      }),
+      prisma.submission.findMany({
+        where: { examId, ...(kelas ? { student: { ruangKelas: kelas } } : {}) },
+        select: {
+          id: true,
+          studentId: true,
+          nomorPeserta: true,
+          mulai: true,
+          selesai: true,
+          student: {
+            select: { nama: true, ruangKelas: true, noAbsen: true, jurusan: true, isManual: true },
+          },
+          violations: { select: { tipe: true, durasi: true } },
+        },
+      }),
+    ]);
+    if (!exam) return Response.json({ error: "Ujian tidak ada" }, { status: 404 });
+
+    const nowMs = Date.now();
+    const rows = subs
+      .map((s) => {
+        const v = statusPelanggaran(s.violations);
+        const dl = deadline(exam, s.mulai);
+        const selesai = s.selesai || (nowMs > dl.getTime() ? dl : null);
+        const batas = s.mulai.getTime() + exam.durasiMenit * 60000;
+        return {
+          id: s.id,
+          nomorPeserta: s.nomorPeserta,
+          nama: s.student.nama,
+          kelas: s.student.ruangKelas,
+          noAbsen: s.student.noAbsen,
+          jurusan: s.student.jurusan,
+          isManual: s.student.isManual,
+          mulai: s.mulai,
+          selesai,
+          sedangMengerjakan: !selesai,
+          terlambat: exam.durasiMenit > 0 && !!selesai && selesai.getTime() > batas + 5000,
+          durasiMenit: selesai ? Math.round((selesai.getTime() - s.mulai.getTime()) / 60000) : null,
+          ...v,
+        };
+      })
+      .sort((a, b) => a.kelas.localeCompare(b.kelas, "id", { numeric: true }) || a.noAbsen - b.noAbsen);
+
+    const sudah = new Set(subs.map((s) => s.studentId));
+    const peserta = await prisma.student.findMany({
+      where: { ruangKelas: { startsWith: exam.tingkat + "-" }, ...(kelas ? { ruangKelas: kelas } : {}) },
+      select: { id: true, nama: true, ruangKelas: true, noAbsen: true },
+      orderBy: [{ ruangKelas: "asc" }, { noAbsen: "asc" }],
+    });
+    const belum = peserta
+      .filter((s) => !sudah.has(s.id))
+      .map((s) => ({ id: s.id, nama: s.nama, kelas: s.ruangKelas, noAbsen: s.noAbsen }));
+
+    return Response.json({
+      exam: { id: exam.id, judul: exam.judul, tingkat: exam.tingkat },
+      rows,
+      belum,
+    });
+  }
+
   const exam = await prisma.exam.findUnique({
     where: { id: examId },
     include: { questions: true },
