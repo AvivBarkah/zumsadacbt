@@ -40,7 +40,7 @@ export async function GET(req: Request) {
         mulai: s.mulai,
         selesai,
         sedangMengerjakan: !selesai,
-        terlambat: !!selesai && selesai.getTime() > batas + 5000,
+        terlambat: exam.durasiMenit > 0 && !!selesai && selesai.getTime() > batas + 5000,
         durasiMenit: selesai ? Math.round((selesai.getTime() - s.mulai.getTime()) / 60000) : null,
         ...h,
         ...v,
@@ -80,11 +80,37 @@ export async function GET(req: Request) {
   });
 }
 
-// Reset semua sesi/jawaban peserta pada satu ujian (soal & data siswa tetap aman)
+// Reset semua sesi/jawaban peserta pada satu ujian (opsional filter per kelas)
 export async function DELETE(req: Request) {
   if (!(await isAdmin())) return unauthorized();
-  const examId = new URL(req.url).searchParams.get("examId") || "";
+  const u = new URL(req.url);
+  const examId = u.searchParams.get("examId") || "";
+  const kelas = u.searchParams.get("kelas") || "";
   if (!examId) return Response.json({ error: "examId wajib" }, { status: 400 });
-  const r = await prisma.submission.deleteMany({ where: { examId } });
+  const r = await prisma.submission.deleteMany({
+    where: { examId, ...(kelas ? { student: { ruangKelas: kelas } } : {}) },
+  });
   return Response.json({ ok: true, deleted: r.count });
+}
+
+// Reset sesi peserta tanpa menghapus jawaban (buka ulang ujian & lepas kunci perangkat)
+export async function PATCH(req: Request) {
+  if (!(await isAdmin())) return unauthorized();
+  const body = await req.json().catch(() => ({}));
+  const examId = String(body.examId || "").trim();
+  const kelas = String(body.kelas || "").trim();
+  if (!examId) return Response.json({ error: "examId wajib" }, { status: 400 });
+
+  const r = await prisma.submission.updateMany({
+    where: { examId, ...(kelas ? { student: { ruangKelas: kelas } } : {}) },
+    data: {
+      selesai: null,
+      mulai: new Date(),
+      deviceId: null,
+      swapCode: null,
+      swapExpiresAt: null,
+      swapRequesterDeviceId: null,
+    },
+  });
+  return Response.json({ ok: true, updated: r.count });
 }

@@ -386,13 +386,14 @@ export default function Ujian() {
     };
   }, [d?.mulai, d?.antiCheat]);
 
-  const endMain = d?.mulai ? d.mulai + (d.durasiMs || 0) : 0;
-  const endAll = endMain + (d?.toleransiMs || 0);
-  const minReach = d?.mulai ? d.mulai + (d.minMs || 0) : 0;
-  const inTol = now > endMain;
+  const hasTimeLimit = (d?.durasiMs || 0) > 0;
+  const endMain = d?.mulai && hasTimeLimit ? d.mulai + (d.durasiMs || 0) : 0;
+  const endAll = hasTimeLimit ? endMain + (d?.toleransiMs || 0) : 0;
+  const minReach = d?.mulai && hasTimeLimit ? d.mulai + (d.minMs || 0) : 0;
+  const inTol = hasTimeLimit && now > endMain;
 
   useEffect(() => {
-    if (!d?.mulai || sent.current || autoSubmitFailed || !now) return;
+    if (!d?.mulai || !hasTimeLimit || sent.current || autoSubmitFailed || !now) return;
     if (now >= endAll) {
       sent.current = true;
       setSending(true);
@@ -409,7 +410,7 @@ export default function Ujian() {
         });
       }, jitterMs);
     }
-  }, [now, endAll, d?.mulai, autoSubmitFailed, simpan, selesaiKan]);
+  }, [now, endAll, hasTimeLimit, d?.mulai, autoSubmitFailed, simpan, selesaiKan]);
 
   useEffect(() => { if (d?.selesai) selesaiKan(); }, [d?.selesai, selesaiKan]);
 
@@ -517,7 +518,7 @@ export default function Ujian() {
   if (d.selesai) return null;
 
   const isLastSoal = currentIdx === totalSoal - 1;
-  const canSend = now >= minReach;
+  const canSend = !hasTimeLimit || now >= minReach;
   const lvl = warn ? (warn.n >= 3 ? 3 : warn.n) : 0;
 
   async function kirim() {
@@ -647,19 +648,30 @@ export default function Ujian() {
               )}
             </div>
 
-            {/* Right: Fixed-width Soft-Rose Timer Pill (.cbt-timer-pill) */}
+            {/* Right: Fixed-width Timer Pill (.cbt-timer-pill) */}
             <div className="flex items-center justify-end">
               <div
-                title={inTol ? "Waktu tambahan" : "Sisa waktu ujian"}
-                className={`inline-flex h-[34px] min-w-[100px] items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border border-[#fecdd3] bg-[#fff1f2] px-2 text-[12.8px] font-bold text-[#e11d48] sm:h-[38px] sm:min-w-[118px] sm:gap-1.5 sm:rounded-[12px] sm:px-3 sm:text-[14px] ${
-                  inTol ? "animate-pulse" : ""
+                title={
+                  !hasTimeLimit
+                    ? "Tanpa batas waktu"
+                    : inTol
+                    ? "Waktu tambahan"
+                    : "Sisa waktu ujian"
+                }
+                aria-disabled={!hasTimeLimit}
+                className={`inline-flex h-[34px] min-w-[100px] items-center justify-center gap-1 whitespace-nowrap rounded-[10px] border px-2 text-[12.8px] font-bold sm:h-[38px] sm:min-w-[118px] sm:gap-1.5 sm:rounded-[12px] sm:px-3 sm:text-[14px] ${
+                  !hasTimeLimit
+                    ? "border-slate-200 bg-slate-100 text-slate-400"
+                    : inTol
+                    ? "animate-pulse border-[#fecdd3] bg-[#fff1f2] text-[#e11d48]"
+                    : "border-[#fecdd3] bg-[#fff1f2] text-[#e11d48]"
                 }`}
               >
                 <svg className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
                 <span className="inline-block w-[8ch] text-center font-mono tabular-nums tracking-[0.02em]">
-                  {formatTimer(inTol ? endAll - now : endMain - now)}
+                  {hasTimeLimit ? formatTimer(inTol ? endAll - now : endMain - now) : "--:--:--"}
                 </span>
               </div>
             </div>
@@ -1251,7 +1263,15 @@ export default function Ujian() {
                   Waktu
                 </span>
                 <p>
-                  Jawaban <b>tersimpan otomatis</b>. Tombol <b>Selesai</b> aktif setelah melewati waktu minimal pengerjaan.
+                  {hasTimeLimit ? (
+                    <>
+                      Jawaban <b>tersimpan otomatis</b>. Tombol <b>Selesai</b> aktif setelah melewati waktu minimal pengerjaan.
+                    </>
+                  ) : (
+                    <>
+                      Ujian ini <b>tanpa batas waktu</b>. Jawaban tersimpan otomatis dan tombol <b>Selesai</b> dapat ditekan kapan saja.
+                    </>
+                  )}
                 </p>
               </div>
 

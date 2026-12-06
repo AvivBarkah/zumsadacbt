@@ -65,6 +65,10 @@ export function deadline(exam: {
   durasiMenit: number;
   toleransiMenit: number;
 }, mulai: Date) {
+  if (exam.durasiMenit <= 0) {
+    // Tanpa batas waktu: kembalikan tanggal jauh di masa depan agar tidak pernah kedaluwarsa.
+    return new Date(8640000000000000);
+  }
   return new Date(
     mulai.getTime() + (exam.durasiMenit + exam.toleransiMenit) * 60000
   );

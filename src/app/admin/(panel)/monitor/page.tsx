@@ -13,7 +13,9 @@ import {
   KeyRound,
   LoaderCircle,
   RefreshCw,
+  RotateCcw,
   Search,
+  Trash2,
   Users,
 } from "lucide-react";
 
@@ -68,6 +70,8 @@ function MonitorContent() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [unlockingId, setUnlockingId] = useState("");
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [bulkResetting, setBulkResetting] = useState(false);
   const [toast, setToast] = useState("");
 
   useEffect(() => {
@@ -134,6 +138,77 @@ function MonitorContent() {
     }
   }
 
+  async function bukaUlangSatu(row: MonitorRow) {
+    if (
+      !window.confirm(
+        `Buka ulang sesi ${row.nama} (${row.kelas}) tanpa menghapus jawaban? Siswa bisa melanjutkan ujian kembali.`
+      )
+    ) {
+      return;
+    }
+    setUnlockingId(row.id);
+    const r = await fetch(`/api/admin/submission/${row.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "REOPEN" }),
+    });
+    setUnlockingId("");
+    if (r.ok) {
+      setToast(`Sesi ${row.nama} dibuka ulang (jawaban tetap aman).`);
+      window.setTimeout(() => setToast(""), 2500);
+      loadMonitor(true);
+    }
+  }
+
+  async function hapusSatu(row: MonitorRow) {
+    if (
+      !window.confirm(
+        `Kosongkan sesi ${row.nama} (${row.kelas}) dari nol? Semua jawaban siswa ini akan dihapus permanen.`
+      )
+    ) {
+      return;
+    }
+    setUnlockingId(row.id);
+    const r = await fetch(`/api/admin/submission/${row.id}`, { method: "DELETE" });
+    setUnlockingId("");
+    if (r.ok) {
+      setToast(`Sesi ${row.nama} berhasil direset dari nol.`);
+      window.setTimeout(() => setToast(""), 2500);
+      loadMonitor(true);
+    }
+  }
+
+  async function resetMassal(mode: "REOPEN" | "CLEAR") {
+    if (!examId) return;
+    setBulkResetting(true);
+    try {
+      const r =
+        mode === "REOPEN"
+          ? await fetch("/api/admin/rekap", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ examId, kelas: kelas || undefined }),
+            })
+          : await fetch(
+              `/api/admin/rekap?examId=${encodeURIComponent(examId)}&kelas=${encodeURIComponent(kelas)}`,
+              { method: "DELETE" }
+            );
+      const d = await r.json().catch(() => ({}));
+      if (r.ok) {
+        setResetModalOpen(false);
+        setToast(
+          mode === "REOPEN"
+            ? `${d.updated ?? 0} sesi dibuka ulang (jawaban tetap aman).`
+            : `${d.deleted ?? 0} sesi peserta dikosongkan.`
+        );
+        window.setTimeout(() => setToast(""), 2800);
+        loadMonitor(true);
+      }
+    } finally {
+      setBulkResetting(false);
+    }
+  }
+
   const activeExams = exams.filter((e) => e.isActive);
   const selectedExam = exams.find((e) => e.id === examId);
   const kelasOpt = kelasList.filter(
@@ -188,15 +263,27 @@ function MonitorContent() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => loadMonitor()}
-          disabled={refreshing || !examId}
-          className="inline-flex h-10 items-center gap-2 self-start rounded-xl border border-[#e2e8f0] bg-white px-3.5 text-xs font-bold text-[#0f172a] shadow-sm transition hover:border-[#0d9488] hover:text-[#0f766e] disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-[#0d9488]" : ""}`} />
-          <span>Perbarui</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start">
+          {rows.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setResetModalOpen(true)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 text-xs font-bold text-amber-800 shadow-sm transition hover:bg-amber-100"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Massal</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => loadMonitor()}
+            disabled={refreshing || !examId}
+            className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#e2e8f0] bg-white px-3.5 text-xs font-bold text-[#0f172a] shadow-sm transition hover:border-[#0d9488] hover:text-[#0f766e] disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin text-[#0d9488]" : ""}`} />
+            <span>Perbarui</span>
+          </button>
+        </div>
       </div>
 
       {toast && (
@@ -427,8 +514,8 @@ function MonitorContent() {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <div className="inline-flex items-center gap-2">
-                                {r.sedangMengerjakan && (
+                              <div className="inline-flex items-center gap-1.5">
+                                {r.sedangMengerjakan ? (
                                   <button
                                     type="button"
                                     disabled={unlockingId === r.id}
@@ -438,7 +525,27 @@ function MonitorContent() {
                                     <KeyRound className="h-3 w-3" />
                                     <span>{unlockingId === r.id ? "..." : "Lepas Kunci"}</span>
                                   </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    disabled={unlockingId === r.id}
+                                    onClick={() => bukaUlangSatu(r)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#ccfbf1] bg-[#f0fdfa] px-2.5 py-1.5 text-[11px] font-bold text-[#0f766e] hover:bg-teal-100 disabled:opacity-50"
+                                    title="Buka ulang sesi tanpa menghapus jawaban"
+                                  >
+                                    <RotateCcw className="h-3 w-3" />
+                                    <span>{unlockingId === r.id ? "..." : "Buka Ulang"}</span>
+                                  </button>
                                 )}
+                                <button
+                                  type="button"
+                                  disabled={unlockingId === r.id}
+                                  onClick={() => hapusSatu(r)}
+                                  className="inline-flex items-center rounded-lg border border-[#fecdd3] bg-[#fff1f2] px-2 py-1.5 text-[11px] font-bold text-[#e11d48] hover:bg-rose-100 disabled:opacity-50"
+                                  title="Reset dari nol (hapus jawaban)"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
                                 <Link
                                   href={`/admin/rekap/${r.id}`}
                                   className="inline-flex items-center gap-1 rounded-lg border border-[#e2e8f0] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#0f172a] hover:border-[#0d9488] hover:text-[#0f766e]"
@@ -458,6 +565,64 @@ function MonitorContent() {
             </div>
           )}
         </>
+      )}
+
+      {resetModalOpen && selectedExam && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm"
+            onClick={() => !bulkResetting && setResetModalOpen(false)}
+          />
+          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white p-6 shadow-2xl">
+            <h3 className="text-base font-extrabold text-[#0f172a]">
+              Reset Massal &ldquo;{selectedExam.judul}&rdquo;
+            </h3>
+            <p className="mt-1.5 text-xs text-[#64748b]">
+              Berlaku untuk {kelas ? `kelas ${kelas}` : "semua kelas"} ({rows.length} peserta masuk):
+            </p>
+
+            <div className="mt-4 space-y-2.5">
+              <button
+                type="button"
+                disabled={bulkResetting}
+                onClick={() => resetMassal("REOPEN")}
+                className="w-full rounded-2xl border border-[#ccfbf1] bg-[#f0fdfa] p-3.5 text-left transition hover:bg-teal-100/70 disabled:opacity-60"
+              >
+                <p className="text-xs font-extrabold text-[#0f766e]">
+                  Reset Sesi (Jawaban Tetap Aman)
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#0f766e]/80">
+                  Buka ulang semua sesi &amp; lepas kunci perangkat tanpa menghapus jawaban yang sudah terisi.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                disabled={bulkResetting}
+                onClick={() => resetMassal("CLEAR")}
+                className="w-full rounded-2xl border border-[#fecdd3] bg-[#fff1f2] p-3.5 text-left transition hover:bg-rose-100/70 disabled:opacity-60"
+              >
+                <p className="text-xs font-extrabold text-[#e11d48]">
+                  Kosongkan Peserta (Hapus Semua Jawaban)
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#9f1239]/80">
+                  Hapus seluruh sesi, jawaban, dan log pelanggaran agar ujian mulai dari nol lagi.
+                </p>
+              </button>
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                disabled={bulkResetting}
+                onClick={() => setResetModalOpen(false)}
+                className="h-9 rounded-xl border border-[#e2e8f0] bg-white px-4 text-xs font-bold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -906,7 +906,9 @@ export default function Home() {
                   <span className="text-xs text-slate-500">Detail Ujian</span>
                   <span className="text-right text-xs font-semibold text-slate-700">
                     {activeExam?._count?.questions ?? "-"} soal &middot;{" "}
-                    {activeExam?.durasiMenit ?? 60} menit (Min. {activeExam?.minMenit ?? 30} mnt)
+                    {activeExam?.durasiMenit === 0
+                      ? "Tanpa batas waktu"
+                      : `${activeExam?.durasiMenit ?? 60} menit (Min. ${activeExam?.minMenit ?? 30} mnt)`}
                   </span>
                 </div>
               </div>
@@ -981,7 +983,11 @@ export default function Home() {
                         <li className="flex items-start gap-2">
                           <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
                           <span>
-                            Waktu ujian langsung berjalan setelah Anda menekan <b>Mulai</b>.
+                            {activeExam?.durasiMenit === 0 ? (
+                              <>Ujian ini <b>tidak memiliki batas waktu</b> pengerjaan.</>
+                            ) : (
+                              <>Waktu ujian langsung berjalan setelah Anda menekan <b>Mulai</b>.</>
+                            )}
                           </span>
                         </li>
                       </>

@@ -105,6 +105,23 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
     }
   }
 
+  async function bukaUlangSesi() {
+    if (!confirm("Buka ulang sesi siswa ini tanpa menghapus jawaban? Siswa dapat melanjutkan ujian kembali.")) return;
+    setUnlocking(true);
+    setUnlockMsg("");
+    const r = await fetch(`/api/admin/submission/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "REOPEN" }),
+    });
+    setUnlocking(false);
+    if (r.ok) {
+      setUnlockMsg("Sesi dibuka ulang (seluruh jawaban tetap aman).");
+      const fresh = await fetch(`/api/admin/submission/${id}`).then((res) => res.json());
+      setD(fresh);
+    }
+  }
+
   async function reset() {
     if (!confirm("Reset sesi siswa ini dari nol? PERINGATAN: Semua jawaban & log akan dihapus permanen.")) return;
     setResetting(true);
@@ -139,6 +156,14 @@ export default function Detail({ params }: { params: Promise<{ id: string }> }) 
               <Unlock className="h-3.5 w-3.5" /> {unlocking ? "Melepas..." : "Lepas Kunci Perangkat"}
             </button>
           )}
+          <button
+            type="button"
+            disabled={resetting || unlocking}
+            onClick={bukaUlangSesi}
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100 disabled:opacity-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" /> {unlocking ? "Memproses..." : "Buka Ulang (Jawaban Aman)"}
+          </button>
           <button
             type="button"
             disabled={resetting || unlocking}

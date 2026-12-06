@@ -13,6 +13,7 @@ import {
   LoaderCircle,
   Pencil,
   Plus,
+  RotateCcw,
   Search,
   Shuffle,
   Trash2,
@@ -133,6 +134,7 @@ export default function AdminUjianPage() {
   const [newForm, setNewForm] = useState({
     judul: "",
     tingkat: "X" as "X" | "XI" | "XII",
+    batasiWaktu: true,
     durasiMenit: 60,
     toleransiMenit: 10,
     minMenit: 30,
@@ -145,6 +147,7 @@ export default function AdminUjianPage() {
   const [editForm, setEditForm] = useState({
     judul: "",
     tingkat: "X" as "X" | "XI" | "XII",
+    batasiWaktu: true,
     durasiMenit: 60,
     toleransiMenit: 10,
     minMenit: 30,
@@ -154,9 +157,11 @@ export default function AdminUjianPage() {
     selesaiAt: "",
   });
 
-  // Modal Delete
+  // Modal Delete & Reset
   const [deleteTarget, setDeleteTarget] = useState<Exam | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [resetTarget, setResetTarget] = useState<Exam | null>(null);
+  const [resetting, setResetting] = useState(false);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -229,7 +234,11 @@ export default function AdminUjianPage() {
   async function createExam(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
-    if (newForm.minMenit > newForm.durasiMenit) {
+    if (newForm.batasiWaktu && newForm.durasiMenit < 1) {
+      setErr("Durasi ujian minimal 1 menit.");
+      return;
+    }
+    if (newForm.batasiWaktu && newForm.minMenit > newForm.durasiMenit) {
       setErr("Waktu minimal pengerjaan tidak boleh melebihi durasi ujian.");
       return;
     }
@@ -238,7 +247,13 @@ export default function AdminUjianPage() {
       const r = await fetch("/api/admin/exams", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newForm),
+        body: JSON.stringify({
+          judul: newForm.judul,
+          tingkat: newForm.tingkat,
+          durasiMenit: newForm.batasiWaktu ? newForm.durasiMenit : 0,
+          toleransiMenit: newForm.batasiWaktu ? newForm.toleransiMenit : 0,
+          minMenit: newForm.batasiWaktu ? newForm.minMenit : 0,
+        }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {
@@ -246,7 +261,14 @@ export default function AdminUjianPage() {
         return;
       }
       setShowNew(false);
-      setNewForm({ judul: "", tingkat: "X", durasiMenit: 60, toleransiMenit: 10, minMenit: 30 });
+      setNewForm({
+        judul: "",
+        tingkat: "X",
+        batasiWaktu: true,
+        durasiMenit: 60,
+        toleransiMenit: 10,
+        minMenit: 30,
+      });
       showToast("Ujian baru berhasil dibuat.");
       await load(true);
     } finally {
@@ -257,12 +279,14 @@ export default function AdminUjianPage() {
   function openEdit(exam: Exam) {
     setEditErr("");
     setEditTarget(exam);
+    const hasLimit = exam.durasiMenit > 0;
     setEditForm({
       judul: exam.judul,
       tingkat: exam.tingkat,
-      durasiMenit: exam.durasiMenit,
-      toleransiMenit: exam.toleransiMenit,
-      minMenit: exam.minMenit,
+      batasiWaktu: hasLimit,
+      durasiMenit: hasLimit ? exam.durasiMenit : 60,
+      toleransiMenit: hasLimit ? exam.toleransiMenit : 10,
+      minMenit: hasLimit ? exam.minMenit : 30,
       acakSoal: exam.acakSoal,
       acakOpsi: exam.acakOpsi,
       mulaiAt: toLocalInput(exam.mulaiAt),
@@ -274,7 +298,11 @@ export default function AdminUjianPage() {
     e.preventDefault();
     if (!editTarget) return;
     setEditErr("");
-    if (editForm.minMenit > editForm.durasiMenit) {
+    if (editForm.batasiWaktu && editForm.durasiMenit < 1) {
+      setEditErr("Durasi ujian minimal 1 menit.");
+      return;
+    }
+    if (editForm.batasiWaktu && editForm.minMenit > editForm.durasiMenit) {
       setEditErr("Waktu minimal pengerjaan tidak boleh melebihi durasi ujian.");
       return;
     }
@@ -290,9 +318,9 @@ export default function AdminUjianPage() {
         body: JSON.stringify({
           judul: editForm.judul,
           tingkat: editForm.tingkat,
-          durasiMenit: editForm.durasiMenit,
-          toleransiMenit: editForm.toleransiMenit,
-          minMenit: editForm.minMenit,
+          durasiMenit: editForm.batasiWaktu ? editForm.durasiMenit : 0,
+          toleransiMenit: editForm.batasiWaktu ? editForm.toleransiMenit : 0,
+          minMenit: editForm.batasiWaktu ? editForm.minMenit : 0,
           acakSoal: editForm.acakSoal,
           acakOpsi: editForm.acakOpsi,
           mulaiAt: editForm.mulaiAt ? new Date(editForm.mulaiAt).toISOString() : null,
@@ -309,6 +337,39 @@ export default function AdminUjianPage() {
       await load(true);
     } finally {
       setSavingEdit(false);
+    }
+  }
+
+  async function doResetExam(mode: "REOPEN" | "CLEAR") {
+    if (!resetTarget) return;
+    setResetting(true);
+    try {
+      const r =
+        mode === "REOPEN"
+          ? await fetch("/api/admin/rekap", {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ examId: resetTarget.id }),
+            })
+          : await fetch(`/api/admin/rekap?examId=${encodeURIComponent(resetTarget.id)}`, {
+              method: "DELETE",
+            });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setErr(d.error || "Gagal mereset peserta ujian.");
+        setResetTarget(null);
+        return;
+      }
+      const title = resetTarget.judul;
+      setResetTarget(null);
+      showToast(
+        mode === "REOPEN"
+          ? `${d.updated ?? 0} sesi peserta "${title}" dibuka ulang (jawaban tetap aman).`
+          : `${d.deleted ?? 0} peserta pada "${title}" dikosongkan.`
+      );
+      await load(true);
+    } finally {
+      setResetting(false);
     }
   }
 
@@ -544,10 +605,12 @@ export default function AdminUjianPage() {
                         <Clock3 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0d9488]" />
                         <div>
                           <p className="font-bold text-[#0f172a] dark:text-slate-200">
-                            {exam.durasiMenit} menit
+                            {exam.durasiMenit > 0 ? `${exam.durasiMenit} menit` : "Tanpa batas waktu"}
                           </p>
                           <p className="text-[11px] text-[#64748b] dark:text-slate-400">
-                            Toleransi {exam.toleransiMenit} mnt &middot; Min {exam.minMenit} mnt
+                            {exam.durasiMenit > 0
+                              ? `Toleransi ${exam.toleransiMenit} mnt · Min ${exam.minMenit} mnt`
+                              : "Selesai kapan saja"}
                           </p>
                         </div>
                       </div>
@@ -599,6 +662,17 @@ export default function AdminUjianPage() {
                       <Pencil className="h-3.5 w-3.5" />
                       <span>Edit</span>
                     </button>
+                    {exam._count.submissions > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setResetTarget(exam)}
+                        className="inline-flex h-9 items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 text-xs font-bold text-amber-800 transition hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-300"
+                        title="Reset peserta ujian"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Reset</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(exam)}
@@ -698,25 +772,47 @@ export default function AdminUjianPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
-                {[
-                  ["durasiMenit", "Durasi (mnt)"],
-                  ["toleransiMenit", "Toleransi"],
-                  ["minMenit", "Minimal"],
-                ].map(([key, label]) => (
-                  <label key={key} className="block text-[11px] font-bold text-[#64748b] dark:text-slate-400">
-                    {label}
-                    <input
-                      type="number"
-                      min={key === "durasiMenit" ? 1 : 0}
-                      className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50/70 px-3 text-sm font-extrabold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      value={newForm[key as "durasiMenit" | "toleransiMenit" | "minMenit"]}
-                      onChange={(e) =>
-                        setNewForm({ ...newForm, [key]: Number(e.target.value) })
-                      }
-                    />
-                  </label>
-                ))}
+              <div className="rounded-2xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
+                <label className="flex cursor-pointer items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-[#0f172a] dark:text-white">
+                      Batasi Durasi Ujian
+                    </p>
+                    <p className="text-[11px] text-[#64748b] dark:text-slate-400">
+                      Matikan untuk mode latihan / tanpa batas waktu.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={newForm.batasiWaktu}
+                    onChange={(e) => setNewForm({ ...newForm, batasiWaktu: e.target.checked })}
+                    className="peer sr-only"
+                  />
+                  <span className="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-[#0d9488] after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-sm after:transition peer-checked:after:translate-x-5 dark:bg-slate-600" />
+                </label>
+
+                {newForm.batasiWaktu && (
+                  <div className="mt-3 grid grid-cols-3 gap-2.5 border-t border-slate-200/70 pt-3 dark:border-slate-700">
+                    {[
+                      ["durasiMenit", "Durasi (mnt)"],
+                      ["toleransiMenit", "Toleransi"],
+                      ["minMenit", "Minimal"],
+                    ].map(([key, label]) => (
+                      <label key={key} className="block text-[11px] font-bold text-[#64748b] dark:text-slate-400">
+                        {label}
+                        <input
+                          type="number"
+                          min={key === "durasiMenit" ? 1 : 0}
+                          className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-white px-3 text-sm font-extrabold text-[#0f172a] outline-none focus:border-[#0d9488] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          value={newForm[key as "durasiMenit" | "toleransiMenit" | "minMenit"]}
+                          onChange={(e) =>
+                            setNewForm({ ...newForm, [key]: Number(e.target.value) })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -810,25 +906,47 @@ export default function AdminUjianPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
-                {[
-                  ["durasiMenit", "Durasi (mnt)"],
-                  ["toleransiMenit", "Toleransi"],
-                  ["minMenit", "Minimal"],
-                ].map(([key, label]) => (
-                  <label key={key} className="block text-[11px] font-bold text-[#64748b] dark:text-slate-400">
-                    {label}
-                    <input
-                      type="number"
-                      min={key === "durasiMenit" ? 1 : 0}
-                      className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-slate-50 px-3 text-sm font-extrabold text-[#0f172a] outline-none focus:border-[#0d9488] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                      value={editForm[key as "durasiMenit" | "toleransiMenit" | "minMenit"]}
-                      onChange={(e) =>
-                        setEditForm({ ...editForm, [key]: Number(e.target.value) })
-                      }
-                    />
-                  </label>
-                ))}
+              <div className="rounded-2xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
+                <label className="flex cursor-pointer items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-[#0f172a] dark:text-white">
+                      Batasi Durasi Ujian
+                    </p>
+                    <p className="text-[11px] text-[#64748b] dark:text-slate-400">
+                      Matikan agar siswa mengerjakan tanpa batas waktu.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={editForm.batasiWaktu}
+                    onChange={(e) => setEditForm({ ...editForm, batasiWaktu: e.target.checked })}
+                    className="peer sr-only"
+                  />
+                  <span className="relative h-6 w-11 shrink-0 rounded-full bg-slate-300 transition peer-checked:bg-[#0d9488] after:absolute after:left-1 after:top-1 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-sm after:transition peer-checked:after:translate-x-5 dark:bg-slate-600" />
+                </label>
+
+                {editForm.batasiWaktu && (
+                  <div className="mt-3 grid grid-cols-3 gap-2.5 border-t border-slate-200/70 pt-3 dark:border-slate-700">
+                    {[
+                      ["durasiMenit", "Durasi (mnt)"],
+                      ["toleransiMenit", "Toleransi"],
+                      ["minMenit", "Minimal"],
+                    ].map(([key, label]) => (
+                      <label key={key} className="block text-[11px] font-bold text-[#64748b] dark:text-slate-400">
+                        {label}
+                        <input
+                          type="number"
+                          min={key === "durasiMenit" ? 1 : 0}
+                          className="mt-1 h-10 w-full rounded-xl border border-[#e2e8f0] bg-white px-3 text-sm font-extrabold text-[#0f172a] outline-none focus:border-[#0d9488] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                          value={editForm[key as "durasiMenit" | "toleransiMenit" | "minMenit"]}
+                          onChange={(e) =>
+                            setEditForm({ ...editForm, [key]: Number(e.target.value) })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="rounded-2xl border border-[#f1f5f9] bg-[#f8fafc] p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
@@ -905,6 +1023,65 @@ export default function AdminUjianPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Modal Reset Peserta Ujian */}
+      {resetTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-sm"
+            onClick={() => !resetting && setResetTarget(null)}
+          />
+          <div className="relative w-full max-w-md overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
+            <h3 className="text-base font-extrabold text-[#0f172a] dark:text-white">
+              Reset Peserta &ldquo;{resetTarget.judul}&rdquo;
+            </h3>
+            <p className="mt-1.5 text-xs text-[#64748b] dark:text-slate-400">
+              Pilih jenis reset untuk {resetTarget._count.submissions} peserta yang sudah masuk:
+            </p>
+
+            <div className="mt-4 space-y-2.5">
+              <button
+                type="button"
+                disabled={resetting}
+                onClick={() => doResetExam("REOPEN")}
+                className="w-full rounded-2xl border border-[#ccfbf1] bg-[#f0fdfa] p-3.5 text-left transition hover:bg-teal-100/70 disabled:opacity-60 dark:border-teal-500/30 dark:bg-teal-950/40"
+              >
+                <p className="text-xs font-extrabold text-[#0f766e] dark:text-teal-300">
+                  Reset Sesi (Jawaban Tetap Aman)
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#0f766e]/80 dark:text-slate-300">
+                  Buka ulang semua sesi peserta dan lepas kunci perangkat tanpa menghapus jawaban yang sudah diisi.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                disabled={resetting}
+                onClick={() => doResetExam("CLEAR")}
+                className="w-full rounded-2xl border border-[#fecdd3] bg-[#fff1f2] p-3.5 text-left transition hover:bg-rose-100/70 disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-950/40"
+              >
+                <p className="text-xs font-extrabold text-[#e11d48] dark:text-rose-300">
+                  Kosongkan Peserta (Hapus Semua Jawaban)
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#9f1239]/80 dark:text-slate-300">
+                  Hapus permanen seluruh sesi, jawaban, dan log pelanggaran peserta agar ujian mulai dari nol lagi.
+                </p>
+              </button>
+            </div>
+
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                disabled={resetting}
+                onClick={() => setResetTarget(null)}
+                className="h-9 rounded-xl border border-[#e2e8f0] bg-white px-4 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              >
+                Batal
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

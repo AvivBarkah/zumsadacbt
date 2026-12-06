@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   if (kirim) {
     const nowMs = Date.now();
     const elapsed = nowMs - sub.mulai.getTime();
-    if (nowMs < dl.getTime() && elapsed < exam.minMenit * 60000) {
+    if (exam.durasiMenit > 0 && nowMs < dl.getTime() && elapsed < exam.minMenit * 60000) {
       return Response.json(
         {
           error: `Ujian baru bisa dikirim setelah ${exam.minMenit} menit pengerjaan.`,

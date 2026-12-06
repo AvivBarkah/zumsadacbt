@@ -19,7 +19,7 @@ export async function GET(_: Request, { params }: Ctx) {
 const Patch = z.object({
   judul: z.string().trim().min(2, "Judul ujian minimal 2 karakter").optional(),
   tingkat: z.enum(["X", "XI", "XII"]).optional(),
-  durasiMenit: z.coerce.number().int().min(1).max(600).optional(),
+  durasiMenit: z.coerce.number().int().min(0).max(600).optional(),
   toleransiMenit: z.coerce.number().int().min(0).max(120).optional(),
   minMenit: z.coerce.number().int().min(0).max(600).optional(),
   acakSoal: z.boolean().optional(),
@@ -64,7 +64,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     typeof p.data.durasiMenit === "number" ? p.data.durasiMenit : existing.durasiMenit;
   const effectiveMin =
     typeof p.data.minMenit === "number" ? p.data.minMenit : existing.minMenit;
-  if (effectiveMin > effectiveDurasi)
+  if (effectiveDurasi > 0 && effectiveMin > effectiveDurasi)
     return Response.json(
       { error: "Waktu minimal pengerjaan tidak boleh melebihi durasi ujian" },
       { status: 400 }

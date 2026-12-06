@@ -38,12 +38,39 @@ export async function GET(_: Request, { params }: Ctx) {
   });
 }
 
-// Lepas kunci perangkat tanpa menghapus jawaban siswa
-export async function PATCH(_: Request, { params }: Ctx) {
+// Lepas kunci perangkat ("UNLOCK") atau buka ulang sesi tanpa hapus jawaban ("REOPEN")
+export async function PATCH(req: Request, { params }: Ctx) {
   if (!(await isAdmin())) return unauthorized();
   const { id } = await params;
   const sub = await prisma.submission.findUnique({ where: { id }, select: { id: true } });
   if (!sub) return Response.json({ error: "Tidak ada" }, { status: 404 });
+
+  const body = await req.json().catch(() => ({}));
+  const mode = body?.mode === "REOPEN" ? "REOPEN" : "UNLOCK";
+
+  if (mode === "REOPEN") {
+    await prisma.$transaction([
+      prisma.submission.update({
+        where: { id },
+        data: {
+          selesai: null,
+          mulai: new Date(),
+          deviceId: null,
+          swapCode: null,
+          swapExpiresAt: null,
+          swapRequesterDeviceId: null,
+        },
+      }),
+      prisma.violation.create({
+        data: {
+          submissionId: id,
+          tipe: "RESET_PERANGKAT",
+          detail: "Sesi dibuka ulang oleh admin (jawaban tetap aman)",
+        },
+      }),
+    ]);
+    return Response.json({ ok: true, mode: "REOPEN" });
+  }
 
   await prisma.$transaction([
     prisma.submission.update({
@@ -64,7 +91,7 @@ export async function PATCH(_: Request, { params }: Ctx) {
     }),
   ]);
 
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, mode: "UNLOCK" });
 }
 
 // Reset sesi siswa (misal salah masuk / ingin ujian ulang)

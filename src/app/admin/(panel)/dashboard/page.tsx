@@ -240,7 +240,7 @@ export default function DashboardPage() {
                   </div>
                   <p className="mt-1.5 text-base font-bold text-[#0f172a]">{e.judul}</p>
                   <p className="text-xs text-[#64748b]">
-                    {e._count.questions} soal &middot; {e.durasiMenit} menit &middot; {e._count.submissions} peserta masuk
+                    {e._count.questions} soal &middot; {e.durasiMenit > 0 ? `${e.durasiMenit} menit` : "Tanpa batas waktu"} &middot; {e._count.submissions} peserta masuk
                   </p>
                 </div>
 
