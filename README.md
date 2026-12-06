@@ -3,11 +3,17 @@
 Next.js 15 + Prisma + Neon (PostgreSQL). Deploy ke Vercel.
 
 ## Menjalankan lokal
-```
-npm install
+Salin `.env.example` menjadi `.env`, lalu isi nilainya:
+```bash
+npm install             # otomatis menjalankan prisma generate
 npx prisma db push      # buat tabel di Neon
 npm run seed            # impor siswa.csv + buat 2 ujian (XI & XII)
-npm run dev             # http://localhost:3000
+npm run dev             # jalankan dev server di http://localhost:3000 (port 3000)
+```
+Perintah verifikasi:
+```bash
+npm run typecheck       # cek tipe Prisma + Next.js + TypeScript
+npm run build           # build produksi
 ```
 Admin: http://localhost:3000/admin/login (password = `ADMIN_PASSWORD` di `.env`).
 
