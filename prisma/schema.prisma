@@ -86,6 +86,7 @@ model Submission {
 
   @@unique([examId, studentId])
   @@unique([examId, deviceId])
+  @@index([examId, nomorPeserta])
   @@index([deviceId])
 }
 
