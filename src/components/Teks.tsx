@@ -69,8 +69,18 @@ function renderUnderlineAndMath(text: string) {
 }
 
 /** Render teks soal: baris Arab → blok RTL (font mushaf); campuran → inline. Mendukung __garis bawah__ & LaTeX. */
-export function Teks({ children, className = "" }: { children: string; className?: string }) {
+export function Teks({
+  children,
+  className = "",
+  align = "justify",
+}: {
+  children: string;
+  className?: string;
+  align?: "justify" | "left";
+}) {
   const value = children || "";
+  const alignClass = align === "left" ? "text-left" : "text-justify";
+  const htmlAlignClass = align === "left" ? "[&_p]:text-left" : "[&_p]:text-justify";
   if (/^\s*</.test(value)) {
     const clean = injectMathHtml(
       DOMPurify.sanitize(value, {
@@ -80,7 +90,7 @@ export function Teks({ children, className = "" }: { children: string; className
     );
     return (
       <div
-        className={`${className} [&_p]:whitespace-pre-wrap [&_p]:break-words [&_p]:text-justify [&_p]:leading-relaxed [&_[dir=rtl]]:font-quran [&_[dir=rtl]]:text-right [&_[dir=rtl]]:text-[1.55em] [&_[dir=rtl]]:leading-[2.5] [&_[lang=ar]]:font-quran [&_[lang=ar]]:text-right [&_[lang=ar]]:text-[1.55em] [&_[lang=ar]]:leading-[2.5]`}
+        className={`${className} [&_p]:whitespace-pre-wrap [&_p]:break-words ${htmlAlignClass} [&_p]:leading-relaxed [&_[dir=rtl]]:font-quran [&_[dir=rtl]]:text-right [&_[dir=rtl]]:text-[1.55em] [&_[dir=rtl]]:leading-[2.5] [&_[lang=ar]]:font-quran [&_[lang=ar]]:text-right [&_[lang=ar]]:text-[1.55em] [&_[lang=ar]]:leading-[2.5]`}
         dangerouslySetInnerHTML={{ __html: clean }}
       />
     );
@@ -99,7 +109,7 @@ export function Teks({ children, className = "" }: { children: string; className
           );
         const parts = line.split(ARAB_RUN);
         return (
-          <p key={i} className="whitespace-pre-wrap break-words text-justify leading-relaxed" style={{ overflowWrap: "anywhere" }}>
+          <p key={i} className={`whitespace-pre-wrap break-words ${alignClass} leading-relaxed`} style={{ overflowWrap: "anywhere" }}>
             {parts.map((p, j) =>
               j % 2 === 1 ? (
                 <span key={j} dir="rtl" lang="ar" className="arab-inline">

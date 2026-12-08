@@ -734,7 +734,7 @@ export default function Ujian() {
                         >
                           {letter}
                         </span>
-                        <Teks className="min-w-0 flex-1">{opt.teks}</Teks>
+                        <Teks className="min-w-0 flex-1" align="left">{opt.teks}</Teks>
                       </button>
                     );
                   })}
