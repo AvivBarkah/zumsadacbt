@@ -30,10 +30,7 @@ export default function Selesai() {
       <div className="mx-auto max-w-md px-4 pt-6">
         <div className="overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-[0_2px_16px_rgba(15,23,42,0.06)]">
           {/* Garis Aksen Teal */}
-          <div
-            className="h-1.5 w-full"
-            style={{ background: "linear-gradient(90deg, #0d9488, #14b8a6, #059669)" }}
-          />
+          <div className="h-1.5 w-full bg-[#0d9488]" />
 
           <div className="p-6 text-center sm:p-7">
             {/* Ikon Centang */}

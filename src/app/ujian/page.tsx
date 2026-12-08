@@ -60,7 +60,6 @@ export default function Ujian() {
   const router = useRouter();
   const [d, setD] = useState<Data | null>(null);
   const [ans, setAns] = useState<Record<string, string>>({});
-  const [ragu, setRagu] = useState<Record<string, boolean>>({});
   const [showTour, setShowTour] = useState(false);
   const [tourStep, setTourStep] = useState(0);
   const [tourRect, setTourRect] = useState<{
@@ -197,11 +196,6 @@ export default function Ujian() {
           dirty.current = true;
         }
       }
-      let localRagu: Record<string, boolean> = {};
-      try {
-        localRagu = JSON.parse(localStorage.getItem("cbt_ragu_" + j.mulai) || "{}");
-      } catch {}
-      setRagu(localRagu);
       try {
         if (!sessionStorage.getItem("cbt_tour_" + j.mulai)) setShowTour(true);
       } catch {}
@@ -274,7 +268,6 @@ export default function Ujian() {
     if (d?.mulai) {
       try {
         localStorage.removeItem("cbt_ans_" + d.mulai);
-        localStorage.removeItem("cbt_ragu_" + d.mulai);
       } catch {}
     }
     if (document.fullscreenElement) {
@@ -320,13 +313,6 @@ export default function Ujian() {
       localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
     } catch {}
   }, [ans, d?.mulai]);
-
-  useEffect(() => {
-    if (!d?.mulai) return;
-    try {
-      localStorage.setItem("cbt_ragu_" + d.mulai, JSON.stringify(ragu));
-    } catch {}
-  }, [ragu, d?.mulai]);
 
   // Deteksi anti-cheat (mode peringatan + catat log, sesuai pengaturan ujian di admin)
   useEffect(() => {
@@ -631,10 +617,9 @@ export default function Ujian() {
           {/* Progress Track (.cbt-progress-track) */}
           <div className="h-[4px] w-full overflow-hidden bg-[#e2e8f0]">
             <div
-              className="h-full transition-all duration-300"
+              className="h-full bg-[#0d9488] transition-all duration-300"
               style={{
                 width: `${progressPercent}%`,
-                background: "linear-gradient(90deg, #0d9488, #14b8a6)",
               }}
             />
           </div>
@@ -657,8 +642,8 @@ export default function Ujian() {
               </span>
             </div>
 
-            {/* Center: Segmented A- | A+ + Ragu-ragu */}
-            <div className="flex items-center justify-center gap-1.5">
+            {/* Center: Segmented A- | A+ */}
+            <div className="flex items-center justify-center">
               <div
                 ref={tourFontRef}
                 role="group"
@@ -683,25 +668,6 @@ export default function Ujian() {
                   A+
                 </button>
               </div>
-              {soal && (
-                <button
-                  type="button"
-                  onClick={() => setRagu((prev) => ({ ...prev, [soal.id]: !prev[soal.id] }))}
-                  title="Tandai ragu-ragu"
-                  className={`inline-flex h-[34px] items-center gap-1 whitespace-nowrap rounded-[10px] border px-2 text-[11.5px] font-bold transition active:scale-95 sm:h-[38px] sm:rounded-[12px] sm:px-2.5 sm:text-xs ${
-                    ragu[soal.id]
-                      ? "border-[#f59e0b] bg-[#fffbeb] text-[#b45309] shadow-sm"
-                      : "border-[#e2e8f0] bg-white text-[#64748b] hover:border-[#f59e0b]/60 hover:text-[#b45309]"
-                  }`}
-                >
-                  <span
-                    className={`h-2 w-2 rounded-full ${
-                      ragu[soal.id] ? "bg-[#f59e0b]" : "bg-slate-300"
-                    }`}
-                  />
-                  <span>Ragu</span>
-                </button>
-              )}
             </div>
 
             {/* Right: Fixed-width Timer Pill (.cbt-timer-pill) */}
@@ -835,8 +801,7 @@ export default function Ujian() {
             <button
               type="button"
               onClick={() => goTo(currentIdx + 1)}
-              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition active:scale-95"
-              style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#0d9488] px-4 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(13,148,136,0.3)] transition hover:bg-[#0f766e] active:scale-95"
             >
               <span>Berikutnya</span>
               <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -847,8 +812,7 @@ export default function Ujian() {
             <button
               type="button"
               onClick={() => { setMsg(""); setReviewChecked(false); setShowConfirm(true); }}
-              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(5,150,105,0.3)] transition active:scale-95"
-              style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
+              className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#059669] px-4 text-[13.5px] font-semibold text-white shadow-[0_4px_12px_rgba(5,150,105,0.3)] transition hover:bg-[#047857] active:scale-95"
             >
               <span>Selesai</span>
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
@@ -933,7 +897,6 @@ export default function Ujian() {
                   const active = idx === currentIdx;
                   const val = (ans[item.id] || "").trim();
                   const done = val.length > 0;
-                  const isRagu = !!ragu[item.id];
                   return (
                     <button
                       key={item.id}
@@ -945,24 +908,16 @@ export default function Ujian() {
                       className={`relative flex h-[48px] items-center justify-center rounded-[10px] border text-[14px] font-bold transition active:scale-95 ${
                         active
                           ? "border-[#0d9488] bg-[#0d9488] text-white ring-2 ring-[#0d9488]/30 ring-offset-1"
-                          : isRagu
-                          ? "border-[#f59e0b] bg-[#fffbeb] text-[#b45309]"
                           : done
                           ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
                           : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f8fafc]"
                       }`}
                     >
                       <span>{item.no}</span>
-                      {isRagu ? (
-                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#f59e0b] text-[9px] font-bold text-white shadow-sm">
-                          ?
+                      {done && (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
+                          ✓
                         </span>
-                      ) : (
-                        done && (
-                          <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
-                            ✓
-                          </span>
-                        )
                       )}
                     </button>
                   );
@@ -977,9 +932,6 @@ export default function Ujian() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#10b981] bg-[#ecfdf5]" /> Terjawab
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-3 w-3 rounded-[4px] border border-[#f59e0b] bg-[#fffbeb]" /> Ragu
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#cbd5e1] bg-white" /> Belum
@@ -999,8 +951,7 @@ export default function Ujian() {
                 <button
                   type="button"
                   onClick={() => { setShowModal(false); setMsg(""); setReviewChecked(false); setShowConfirm(true); }}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-full text-[13.5px] font-semibold text-white"
-                  style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
+                  className="inline-flex min-h-[42px] flex-1 items-center justify-center rounded-full bg-[#059669] text-[13.5px] font-semibold text-white transition hover:bg-[#047857]"
                 >
                   Selesai ✓
                 </button>
@@ -1054,7 +1005,6 @@ export default function Ujian() {
               <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
                 {qs.map((item, idx) => {
                   const done = (ans[item.id] || "").trim().length > 0;
-                  const isRagu = !!ragu[item.id];
                   return (
                     <button
                       key={item.id}
@@ -1065,24 +1015,16 @@ export default function Ujian() {
                         setShowConfirm(false);
                       }}
                       className={`relative flex h-10 items-center justify-center rounded-lg border text-xs font-bold transition active:scale-95 ${
-                        isRagu
-                          ? "border-[#f59e0b] bg-[#fffbeb] text-[#b45309]"
-                          : done
+                        done
                           ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
                           : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >
                       <span>{item.no}</span>
-                      {isRagu ? (
-                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#f59e0b] text-[8px] font-bold text-white">
-                          ?
+                      {done && (
+                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#059669] text-[8px] font-bold text-white">
+                          ✓
                         </span>
-                      ) : (
-                        done && (
-                          <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#059669] text-[8px] font-bold text-white">
-                            ✓
-                          </span>
-                        )
                       )}
                     </button>
                   );
@@ -1121,8 +1063,7 @@ export default function Ujian() {
                 type="button"
                 disabled={sending || !reviewChecked}
                 onClick={kirim}
-                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-white disabled:opacity-50"
-                style={{ background: "linear-gradient(135deg, #059669, #10b981)" }}
+                className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[#059669] text-sm font-semibold text-white transition hover:bg-[#047857] disabled:opacity-50"
               >
                 {sending && (
                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -1157,8 +1098,7 @@ export default function Ujian() {
                   setSending(false);
                 }
               }}
-              className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full text-sm font-bold text-white shadow-md disabled:opacity-70"
-              style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+              className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#0d9488] text-sm font-bold text-white shadow-md transition hover:bg-[#0f766e] disabled:opacity-70"
             >
               {sending && (
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
@@ -1174,10 +1114,7 @@ export default function Ujian() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-950/65 sm:backdrop-blur-sm" />
           <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
-            <div
-              className="px-6 py-5 text-white"
-              style={{ background: "linear-gradient(135deg, #042f2e, #0d9488)" }}
-            >
+            <div className="bg-[#0d9488] px-6 py-5 text-white">
               <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
                 ASAS Ganjil 2026/2027
               </p>
@@ -1196,8 +1133,7 @@ export default function Ujian() {
               <button
                 type="button"
                 onClick={enterFullscreen}
-                className="mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99]"
-                style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                className="mt-5 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#0d9488] px-4 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition hover:bg-[#0f766e] active:scale-[0.99]"
               >
                 <span>Masuk Layar Penuh</span>
               </button>
@@ -1214,13 +1150,9 @@ export default function Ujian() {
             <div className="fixed inset-0 bg-slate-950/65 sm:backdrop-blur-sm" />
             <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
               <div
-                className="px-6 py-4 text-white"
-                style={{
-                  background:
-                    lvl === 1
-                      ? "linear-gradient(135deg, #b45309, #d97706)"
-                      : "linear-gradient(135deg, #9f1239, #e11d48)",
-                }}
+                className={`px-6 py-4 text-white ${
+                  lvl === 1 ? "bg-[#b45309]" : "bg-[#e11d48]"
+                }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -1260,8 +1192,7 @@ export default function Ujian() {
                     setWarn(null);
                     enterFullscreen();
                   }}
-                  className="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-xl px-4 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition active:scale-[0.99]"
-                  style={{ background: "linear-gradient(135deg, #0d9488, #14b8a6)" }}
+                  className="mt-4 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#0d9488] px-4 text-sm font-bold text-white shadow-[0_4px_14px_rgba(13,148,136,0.3)] transition hover:bg-[#0f766e] active:scale-[0.99]"
                 >
                   {meta.btn}
                 </button>

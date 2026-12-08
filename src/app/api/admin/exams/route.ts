@@ -30,17 +30,26 @@ export async function POST(req: Request) {
       { status: 400 }
     );
   }
-  const existing = await prisma.exam.findFirst({
-    select: { antiCheat: true },
-    orderBy: { createdAt: "asc" },
-  });
+  const [settingAc, existing] = await Promise.all([
+    prisma.globalSetting.findUnique({ where: { key: "anti_cheat" }, select: { value: true } }),
+    prisma.exam.findFirst({ select: { antiCheat: true }, orderBy: { createdAt: "asc" } }),
+  ]);
+  let defaultAntiCheat: string[] | undefined;
+  if (settingAc) {
+    try {
+      const arr = JSON.parse(settingAc.value);
+      if (Array.isArray(arr)) defaultAntiCheat = arr;
+    } catch {}
+  } else if (existing) {
+    defaultAntiCheat = existing.antiCheat.filter((x) => !x.startsWith("UA:"));
+  }
   const exam = await prisma.exam.create({
     data: {
       ...parsed.data,
       acakSoal: true,
       acakOpsi: true,
       isActive: false,
-      ...(existing ? { antiCheat: existing.antiCheat } : {}),
+      ...(defaultAntiCheat ? { antiCheat: defaultAntiCheat } : {}),
     },
     include: { _count: { select: { questions: true, submissions: true } } },
   });

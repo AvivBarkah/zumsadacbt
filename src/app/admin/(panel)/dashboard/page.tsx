@@ -122,7 +122,7 @@ export default function DashboardPage() {
 
       {/* Pusat Aksi: Checklist Persiapan (saat belum siap) atau Sorotan Ujian Aktif */}
       {activeExams > 0 && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-[#99f6e4] bg-gradient-to-r from-[#f0fdfa] to-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-2xl border border-[#99f6e4] bg-[#f0fdfa] p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#0d9488] text-white">
               <Activity className="h-5 w-5" />

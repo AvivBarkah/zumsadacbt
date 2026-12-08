@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { prisma } from "@/lib/db";
-import { DEVICE_COOKIE, STUDENT_COOKIE } from "@/lib/auth";
+import { DEVICE_COOKIE, STUDENT_COOKIE, makeStudentToken } from "@/lib/auth";
 import { deadline } from "@/lib/score";
 
 export async function POST(req: Request) {
@@ -50,7 +50,7 @@ export async function POST(req: Request) {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
   });
-  c.set(STUDENT_COOKIE, sub.id, {
+  c.set(STUDENT_COOKIE, makeStudentToken(sub.id), {
     httpOnly: true,
     sameSite: "lax",
     secure: !!process.env.VERCEL,

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { DEVICE_COOKIE, STUDENT_COOKIE, makeDeviceToken } from "@/lib/auth";
+import { DEVICE_COOKIE, STUDENT_COOKIE, makeDeviceToken, makeStudentToken } from "@/lib/auth";
 import { clientIp, normalizeJurusan, normalizeNama, randomSeed, tingkatOf } from "@/lib/util";
 import { deadline } from "@/lib/score";
 
@@ -110,7 +110,14 @@ export async function POST(req: Request) {
 
   if (exam.antiCheat.includes("WAJIB_EXAMBRO")) {
     const ua = (req.headers.get("user-agent") || "").toLowerCase();
-    const rawUa = exam.antiCheat.find((x) => x.startsWith("UA:"))?.slice(3) || "wv, exambro, riyo";
+    const settingUa = await prisma.globalSetting.findUnique({
+      where: { key: "exambro_ua" },
+      select: { value: true },
+    });
+    const rawUa =
+      settingUa?.value ||
+      exam.antiCheat.find((x) => x.startsWith("UA:"))?.slice(3) ||
+      "wv, exambro, riyo";
     const patterns = rawUa
       .split(",")
       .map((s) => s.trim().toLowerCase())
@@ -244,7 +251,7 @@ export async function POST(req: Request) {
     path: "/",
     maxAge: 60 * 60 * 24 * 365,
   });
-  c.set(STUDENT_COOKIE, sub.id, {
+  c.set(STUDENT_COOKIE, makeStudentToken(sub.id), {
     httpOnly: true,
     sameSite: "lax",
     secure: !!process.env.VERCEL,

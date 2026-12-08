@@ -1,7 +1,24 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 
-const SECRET = () => process.env.SESSION_SECRET || "dev-secret-change-me";
+let warnedMissingSecret = false;
+const SECRET = () => {
+  const s = process.env.SESSION_SECRET;
+  if (!s) {
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.NEXT_PHASE !== "phase-production-build" &&
+      !warnedMissingSecret
+    ) {
+      warnedMissingSecret = true;
+      console.error(
+        "[PERINGATAN KEAMANAN] SESSION_SECRET belum diatur di environment produksi! Segera atur SESSION_SECRET agar token sesi tidak menggunakan secret default."
+      );
+    }
+    return "dev-secret-change-me";
+  }
+  return s;
+};
 export const ADMIN_COOKIE = "cbt_admin";
 export const STUDENT_COOKIE = "cbt_sid";
 export const DEVICE_COOKIE = "cbt_device";
@@ -46,6 +63,22 @@ export function getAdminIdFromToken(t?: string | null): string | null {
   if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
   if (Number(exp) <= Date.now()) return null;
   return adminId;
+}
+
+export function makeStudentToken(submissionId: string) {
+  return `${submissionId}.${sign(submissionId)}`;
+}
+
+export function getStudentIdFromToken(t?: string | null): string | null {
+  if (!t) return null;
+  const dot = t.indexOf(".");
+  if (dot <= 0) return null;
+  const submissionId = t.slice(0, dot);
+  const sig = t.slice(dot + 1);
+  const good = sign(submissionId);
+  if (sig.length !== good.length) return null;
+  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(good))) return null;
+  return submissionId;
 }
 
 export async function getAdminId() {

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { prisma } from "./db";
-import { STUDENT_COOKIE, DEVICE_COOKIE } from "./auth";
+import { STUDENT_COOKIE, DEVICE_COOKIE, getStudentIdFromToken } from "./auth";
 import { deadline } from "./score";
 
 async function closeIfExpired(sub: { id: string; selesai: Date | null; mulai: Date; exam: { durasiMenit: number; toleransiMenit: number } }, graceMs: number) {
@@ -18,7 +18,7 @@ async function closeIfExpired(sub: { id: string; selesai: Date | null; mulai: Da
 
 export async function loadSession(opts?: { graceMs?: number }) {
   const c = await cookies();
-  const sid = c.get(STUDENT_COOKIE)?.value;
+  const sid = getStudentIdFromToken(c.get(STUDENT_COOKIE)?.value);
   if (!sid) return null;
   const sub = await prisma.submission.findUnique({
     where: { id: sid },
@@ -34,7 +34,7 @@ export async function loadSession(opts?: { graceMs?: number }) {
 /** Versi ringan tanpa memuat data Student untuk endpoint cepat (/api/jawab & /api/pelanggaran). */
 export async function loadSessionLight(opts?: { graceMs?: number }) {
   const c = await cookies();
-  const sid = c.get(STUDENT_COOKIE)?.value;
+  const sid = getStudentIdFromToken(c.get(STUDENT_COOKIE)?.value);
   if (!sid) return null;
   const sub = await prisma.submission.findUnique({
     where: { id: sid },

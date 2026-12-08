@@ -33,7 +33,7 @@ model Student {
 model Exam {
   id             String       @id @default(cuid())
   judul          String
-  tingkat        String // "XI" | "XII"
+  tingkat        String // "X" | "XI" | "XII"
   durasiMenit    Int          @default(60)
   toleransiMenit Int          @default(10)
   minMenit       Int          @default(30)
@@ -143,4 +143,10 @@ model BankQuestion {
   createdAt DateTime     @default(now())
 
   @@index([bankId])
+}
+
+model GlobalSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }
