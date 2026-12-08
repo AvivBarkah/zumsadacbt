@@ -9,4 +9,5 @@ next-env.d.ts
 siswa.csv
 *.docx
 backups/
+garudacbt/
 .vscode

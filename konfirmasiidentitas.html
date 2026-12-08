@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Konfirmasi Identitas CBT — nuikit Design System</title>
+
+    <!-- Google Fonts: Inter (300, 400, 500, 600, 700) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet" />
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        nu: {
+                            primary: '#009788',
+                            primaryAlt: '#02978A',
+                            dome: '#30C0A5',
+                            bgSubtle: '#F9FBFA',
+                            divider: '#F3F4F6',
+                            mint: '#E2FCEF',
+                            cream: '#FFF9EF',
+                            textPrimary: '#050505',
+                            textDark: '#1F2937',
+                            textSecondary: '#65676B',
+                            textMuted: '#8E8E93',
+                            brown: '#917260',
+                            border: '#E5E7EB',
+                            red: '#E12836',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F3F4F6;
+            color: #050505;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* nuikit Solid Primary CTA (No Gradient) — Contrast >= 4.5:1 with White */
+        .btn-nu-primary {
+            background-color: #008577;
+            transition: background-color 0.2s ease, transform 0.15s ease;
+        }
+
+        .btn-nu-primary:hover {
+            background-color: #006E63;
+        }
+
+        .btn-nu-primary:active {
+            transform: scale(0.99);
+        }
+
+        /* nuikit Signature Section Heading with Vertical Brown Indicator (#917260) */
+        .nu-section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            color: #1F2937;
+        }
+
+        .nu-section-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 18px;
+            background-color: #917260;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+
+        /* Mobile Preview Shell */
+        .mobile-shell {
+            width: 100%;
+            max-width: 390px;
+            min-height: 780px;
+            max-height: 840px;
+            border-radius: 28px;
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.14), 0 0 0 1px #E5E7EB;
+            overflow: hidden;
+            background-color: #FFFFFF;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Desktop / Tablet Preview Shell */
+        .desktop-shell {
+            width: 100%;
+            max-width: 672px;
+            /* max-w-2xl */
+            min-height: 680px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.08), 0 0 0 1px #E5E7EB;
+            overflow: hidden;
+            background-color: #FFFFFF;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #D1D5DB;
+            border-radius: 999px;
+        }
+
+        /* Modal Fade In */
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .modal-pop {
+            animation: popIn 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+    <!-- ==================== TOP PREVIEW TOOLBAR (OUTSIDE PHONE FRAME) ==================== -->
+    <header class="sticky top-0 z-40 bg-white border-b border-[#E5E7EB] shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+            <!-- Left Title -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-[10px] bg-[#008577] text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm font-bold text-[#050505] leading-tight">Preview: Konfirmasi Identitas CBT</h1>
+                    <p class="text-[11px] text-[#595B5E]">Design System NU Online (<span
+                            class="font-semibold text-[#00796B]">nuikit</span>)</p>
+                </div>
+            </div>
+
+            <!-- Right Controls: Viewport Switcher & Switch Student Data -->
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
+                <!-- Segmented Switcher -->
+                <div class="bg-[#EEEEEE] p-1 rounded-[10px] flex items-center gap-1">
+                    <button onclick="setViewport('mobile')" id="btn-vp-mobile"
+                        class="px-3 py-1.5 rounded-[8px] text-xs font-semibold flex items-center gap-1.5 bg-white text-[#00796B] shadow-sm transition-all">
+                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                        Mobile (390px)
+                    </button>
+                    <button onclick="setViewport('desktop')" id="btn-vp-desktop"
+                        class="px-3 py-1.5 rounded-[8px] text-xs font-semibold flex items-center gap-1.5 text-[#595B5E] hover:text-[#050505] transition-all">
+                        <i data-lucide="tablet" class="w-3.5 h-3.5"></i>
+                        Desktop
+                    </button>
+                </div>
+
+                <!-- Switch Student Data Simulation Button -->
+                <button onclick="cycleStudentData()"
+                    class="px-3 py-1.5 rounded-[10px] border border-[#E5E7EB] bg-white hover:bg-[#F9FBFA] hover:border-[#008577] text-xs font-semibold text-[#1F2937] flex items-center gap-1.5 transition-all shrink-0">
+                    <i data-lucide="users" class="w-3.5 h-3.5 text-[#00796B]"></i>
+                    <span class="hidden sm:inline">Simulasi Ganti Data Siswa</span>
+                    <span class="sm:hidden">Ganti Data</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== PREVIEW CANVAS ==================== -->
+    <main class="flex-1 flex items-start justify-center px-4 py-6 sm:py-8">
+        <!-- App Frame Container -->
+        <div id="app-frame" class="mobile-shell transition-all duration-300 relative">
+
+            <!-- ==================== 1. APPBAR (#008577 + #30C0A5 DOME PATTERN) ==================== -->
+            <div class="relative bg-[#008577] text-white px-4 py-4 flex items-center gap-3 shrink-0 overflow-hidden">
+                <!-- Decorative Geometric Dome Pattern (#30C0A5) -->
+                <svg class="absolute right-0 bottom-0 opacity-30 pointer-events-none" width="200" height="84"
+                    viewBox="0 0 200 84" fill="none">
+                    <path d="M100 8C130 8 156 36 168 84H32C44 36 70 8 100 8Z" fill="#30C0A5" />
+                    <path d="M158 24C178 24 194 44 204 84H112C122 44 138 24 158 24Z" fill="#30C0A5"
+                        fill-opacity="0.55" />
+                    <circle cx="100" cy="42" r="15" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1.5" />
+                </svg>
+
+                <!-- Left: Back Button -->
+                <button onclick="showToast('Kembali ke halaman sebelumnya')" aria-label="Kembali"
+                    class="relative z-10 w-8 h-8 rounded-full hover:bg-white/15 flex items-center justify-center transition-colors shrink-0">
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+
+                <!-- Header Text (2 Lines: Overline + Main Bold Title) -->
+                <div class="relative z-10 min-w-0">
+                    <p class="text-[11px] font-medium text-[#E6FAF7] leading-snug truncate">ASAS Semester Ganjil
+                        2026/2027</p>
+                    <h2 class="text-base font-bold text-white leading-tight tracking-tight truncate">Konfirmasi
+                        Identitas Peserta</h2>
+                </div>
+            </div>
+
+            <!-- ==================== SCROLLABLE BODY CONTENT ==================== -->
+            <div class="flex-1 overflow-y-auto bg-white">
+
+                <!-- 2. SECTION: DATA PESERTA (4 BARIS DATA) -->
+                <section class="px-4 pt-5 pb-3">
+                    <h3 class="nu-section-title text-sm mb-3">Data Peserta</h3>
+
+                    <div
+                        class="bg-white border border-[#E5E7EB] rounded-[12px] divide-y divide-[#E5E7EB] overflow-hidden">
+                        <!-- Row 1: Nama -->
+                        <div class="p-3.5 flex items-center gap-3.5">
+                            <div
+                                class="w-9 h-9 rounded-[10px] bg-[#E2FCEF] text-[#00796B] flex items-center justify-center shrink-0">
+                                <i data-lucide="user" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[11px] font-medium text-[#595B5E]">Nama</p>
+                                <p id="student-nama" class="text-sm font-bold text-[#050505] truncate mt-0.5">Ahmad
+                                    Fauzan Al-Ghifari</p>
+                            </div>
+                        </div>
+
+                        <!-- Row 2: Kelas (Kiri) & No. Absen (Kanan) -->
+                        <div class="grid grid-cols-2">
+                            <!-- Kiri: Kelas -->
+                            <div class="p-3.5 flex items-center gap-3">
+                                <div
+                                    class="w-9 h-9 rounded-[10px] bg-[#E2FCEF] text-[#00796B] flex items-center justify-center shrink-0">
+                                    <i data-lucide="school" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-[11px] font-medium text-[#595B5E]">Kelas</p>
+                                    <p id="student-kelas" class="text-sm font-semibold text-[#050505] truncate mt-0.5">
+                                        XI-A</p>
+                                </div>
+                            </div>
+
+                            <!-- Kanan: No. Absen -->
+                            <div class="p-3.5 flex items-center gap-3">
+                                <div
+                                    class="w-9 h-9 rounded-[10px] bg-[#E2FCEF] text-[#00796B] flex items-center justify-center shrink-0">
+                                    <i data-lucide="hash" class="w-4 h-4"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-[11px] font-medium text-[#595B5E]">No. Absen</p>
+                                    <p id="student-absen" class="text-sm font-semibold text-[#050505] truncate mt-0.5">
+                                        07</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Row 3: Jurusan -->
+                        <div class="p-3.5 flex items-center gap-3.5">
+                            <div
+                                class="w-9 h-9 rounded-[10px] bg-[#E2FCEF] text-[#00796B] flex items-center justify-center shrink-0">
+                                <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-[11px] font-medium text-[#595B5E]">Jurusan</p>
+                                <p id="student-jurusan" class="text-sm font-semibold text-[#050505] mt-0.5">MIPA
+                                    (Matematika &amp; IPA)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Subtle Note -->
+                    <p class="text-[11px] text-[#595B5E] mt-2.5 px-0.5 leading-relaxed">
+                        Jika terdapat kesalahan data, silakan hubungi pengawas ruang.
+                    </p>
+                </section>
+
+                <!-- 3. KARTU CHECKBOX KONFIRMASI IDENTITAS (TEPAT DI BAWAH KARTU IDENTITAS) -->
+                <section class="px-4 pt-1 pb-5">
+                    <div id="confirm-card" onclick="toggleConfirmation()" role="checkbox" aria-checked="false"
+                        tabindex="0"
+                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleConfirmation();}"
+                        class="cursor-pointer select-none rounded-[12px] p-4 border border-[#D1D5DB] bg-white hover:border-[#009788]/60 flex items-start gap-3.5 transition-all duration-200">
+                        <!-- Custom Checkbox Indicator -->
+                        <div id="confirm-box"
+                            class="w-5 h-5 rounded-[6px] border-2 border-[#D1D5DB] bg-white flex items-center justify-center shrink-0 mt-0.5 transition-all duration-200">
+                            <i id="confirm-check-icon" data-lucide="check"
+                                class="w-3.5 h-3.5 text-white hidden stroke-[3]"></i>
+                        </div>
+
+                        <!-- Exact Confirmation Statement -->
+                        <p id="confirm-text" class="text-xs text-[#1F2937] font-medium leading-relaxed">
+                            Saya memastikan bahwa identitas di atas adalah benar-benar milik saya sendiri.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- 4. SECTION: TATA TERTIB UJIAN (MODE TOKEN PERINGATAN LEMBUT DENGAN KONTRAS DITINGKATKAN) -->
+                <section class="px-4 pb-6">
+                    <div class="bg-[#FFF8EB] border border-[#E5CCA3] rounded-[12px] p-4 space-y-3.5">
+                        <!-- Soft Warning Header -->
+                        <div class="flex items-center gap-2.5">
+                            <div
+                                class="w-7 h-7 rounded-full bg-[#F2DEC0] text-[#7A5438] flex items-center justify-center shrink-0">
+                                <i data-lucide="info" class="w-4 h-4"></i>
+                            </div>
+                            <h3 class="text-sm font-bold text-[#5C3D28]">Tata Tertib Ujian</h3>
+                        </div>
+
+                        <!-- 5 Polite Rules -->
+                        <ol class="space-y-2.5">
+                            <li class="flex items-start gap-2.5">
+                                <span
+                                    class="w-5 h-5 rounded-[6px] bg-[#F2DEC0] text-[#6E4A30] font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <p class="text-xs text-[#453122] leading-relaxed">
+                                    Berdoa sebelum memulai dan kerjakan soal dengan jujur serta mandiri.
+                                </p>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span
+                                    class="w-5 h-5 rounded-[6px] bg-[#F2DEC0] text-[#6E4A30] font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <p class="text-xs text-[#453122] leading-relaxed">
+                                    Dilarang membuka aplikasi lain, berpindah tab, atau menutup layar selama ujian
+                                    berlangsung.
+                                </p>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span
+                                    class="w-5 h-5 rounded-[6px] bg-[#F2DEC0] text-[#6E4A30] font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <p class="text-xs text-[#453122] leading-relaxed">
+                                    Dilarang bekerja sama, menyalin soal, atau mendokumentasikan layar ujian.
+                                </p>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span
+                                    class="w-5 h-5 rounded-[6px] bg-[#F2DEC0] text-[#6E4A30] font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                <p class="text-xs text-[#453122] leading-relaxed">
+                                    Pastikan koneksi internet dan daya baterai perangkat dalam kondisi stabil.
+                                </p>
+                            </li>
+                            <li class="flex items-start gap-2.5">
+                                <span
+                                    class="w-5 h-5 rounded-[6px] bg-[#F2DEC0] text-[#6E4A30] font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">5</span>
+                                <p class="text-xs text-[#453122] leading-relaxed">
+                                    Segera laporkan kepada pengawas ruang apabila mengalami kendala teknis.
+                                </p>
+                            </li>
+                        </ol>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- ==================== 5. STICKY BOTTOM BAR & CTA ==================== -->
+            <div class="bg-white border-t border-[#E5E7EB] px-4 py-3.5 shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
+                <!-- Main CTA Button (Accessible Slate Disable by Default — Contrast 6.0:1) -->
+                <button id="btn-start-exam" onclick="handleStartExam()" disabled
+                    class="w-full py-3.5 px-4 rounded-[12px] text-sm font-semibold flex items-center justify-center gap-2 transition-all duration-200 bg-[#E2E8F0] text-[#475569] cursor-not-allowed">
+                    <span>Mulai Ujian</span>
+                    <i id="btn-start-icon" data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- ==================== MODAL: MEMASUKI RUANG UJIAN ==================== -->
+            <div id="success-modal"
+                class="hidden absolute inset-0 bg-black/50 z-50 flex items-center justify-center p-5">
+                <div
+                    class="modal-pop bg-white rounded-[16px] w-full max-w-xs p-5 text-center space-y-4 shadow-2xl border border-[#E5E7EB]">
+                    <!-- Loading / Ready Icon -->
+                    <div id="modal-icon-wrap"
+                        class="w-14 h-14 rounded-full bg-[#E2FCEF] text-[#00796B] mx-auto flex items-center justify-center">
+                        <i data-lucide="loader-2" class="w-7 h-7 animate-spin"></i>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <h3 id="modal-title" class="text-base font-bold text-[#050505]">Memasuki Ruang Ujian...</h3>
+                        <p id="modal-desc" class="text-xs text-[#595B5E] leading-relaxed">
+                            Identitas atas nama <strong id="modal-student-name" class="text-[#050505]">Ahmad Fauzan
+                                Al-Ghifari</strong> telah terverifikasi. Menyiapkan lembar soal...
+                        </p>
+                    </div>
+
+                    <div class="pt-1">
+                        <button onclick="closeModalAndReset()"
+                            class="w-full py-2.5 rounded-[10px] border border-[#E5E7EB] bg-[#F9FBFA] hover:bg-[#F3F4F6] text-[#1F2937] text-xs font-semibold transition-all">
+                            Tutup &amp; Reset Simulasi
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none"></div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        let isConfirmed = false;
+        let currentStudentIndex = 0;
+
+        // Variasi data siswa untuk simulasi
+        const sampleStudents = [
+            { nama: 'Ahmad Fauzan Al-Ghifari', kelas: 'XI-A', absen: '07', jurusan: 'MIPA (Matematika & IPA)' },
+            { nama: 'Siti Aisyah Rahmawati', kelas: 'XII-B', absen: '14', jurusan: 'IPS (Ilmu Pengetahuan Sosial)' },
+            { nama: 'Muhammad Farhan Hakim', kelas: 'X-C', absen: '23', jurusan: 'Keagamaan (IIK)' }
+        ];
+
+        /**
+         * Ganti variasi data siswa pada preview
+         */
+        function cycleStudentData() {
+            currentStudentIndex = (currentStudentIndex + 1) % sampleStudents.length;
+            const s = sampleStudents[currentStudentIndex];
+            document.getElementById('student-nama').textContent = s.nama;
+            document.getElementById('student-kelas').textContent = s.kelas;
+            document.getElementById('student-absen').textContent = s.absen;
+            document.getElementById('student-jurusan').textContent = s.jurusan;
+            document.getElementById('modal-student-name').textContent = s.nama;
+
+            // Reset checkbox saat data berubah
+            isConfirmed = false;
+            updateConfirmationUI();
+            showToast(`Data siswa diganti: ${s.nama}`);
+        }
+
+        /**
+         * Toggle state checkbox konfirmasi identitas
+         */
+        function toggleConfirmation() {
+            isConfirmed = !isConfirmed;
+            updateConfirmationUI();
+        }
+
+        /**
+         * Sinkronisasi tampilan kartu checkbox & tombol CTA berdasarkan state isConfirmed
+         */
+        function updateConfirmationUI() {
+            const card = document.getElementById('confirm-card');
+            const box = document.getElementById('confirm-box');
+            const checkIcon = document.getElementById('confirm-check-icon');
+            const btn = document.getElementById('btn-start-exam');
+
+            card.setAttribute('aria-checked', String(isConfirmed));
+
+            if (isConfirmed) {
+                // Card Checked: Mint #E2FCEF + Border #008577
+                card.classList.remove('bg-white', 'border', 'border-[#D1D5DB]', 'hover:border-[#009788]/60');
+                card.classList.add('bg-[#E2FCEF]', 'border-2', 'border-[#008577]');
+
+                // Checkbox Checked: Teal Fill
+                box.classList.remove('border-[#D1D5DB]', 'bg-white');
+                box.classList.add('border-[#008577]', 'bg-[#008577]');
+                if (checkIcon) checkIcon.classList.remove('hidden');
+
+                // Active Solid Primary CTA
+                btn.disabled = false;
+                btn.classList.remove('bg-[#E2E8F0]', 'text-[#475569]', 'cursor-not-allowed');
+                btn.classList.add('btn-nu-primary', 'text-white', 'shadow-sm', 'cursor-pointer');
+            } else {
+                // Card Unchecked: White + Border #D1D5DB
+                card.classList.add('bg-white', 'border', 'border-[#D1D5DB]', 'hover:border-[#009788]/60');
+                card.classList.remove('bg-[#E2FCEF]', 'border-2', 'border-[#008577]');
+
+                // Checkbox Unchecked
+                box.classList.add('border-[#D1D5DB]', 'bg-white');
+                box.classList.remove('border-[#008577]', 'bg-[#008577]');
+                if (checkIcon) checkIcon.classList.add('hidden');
+
+                // Clean Accessible Slate Disable CTA (Contrast 6.0:1)
+                btn.disabled = true;
+                btn.classList.add('bg-[#E2E8F0]', 'text-[#475569]', 'cursor-not-allowed');
+                btn.classList.remove('btn-nu-primary', 'text-white', 'shadow-sm', 'cursor-pointer');
+            }
+
+            lucide.createIcons();
+        }
+
+        /**
+         * Aksi saat tombol Mulai Ujian diklik
+         */
+        function handleStartExam() {
+            if (!isConfirmed) return;
+            const s = sampleStudents[currentStudentIndex];
+            document.getElementById('modal-student-name').textContent = s.nama;
+            document.getElementById('modal-icon-wrap').innerHTML = '<i data-lucide="loader-2" class="w-7 h-7 animate-spin"></i>';
+            document.getElementById('modal-title').textContent = 'Memasuki Ruang Ujian...';
+            document.getElementById('success-modal').classList.remove('hidden');
+            lucide.createIcons();
+
+            // Transisi singkat ke status siap
+            setTimeout(() => {
+                if (!document.getElementById('success-modal').classList.contains('hidden')) {
+                    document.getElementById('modal-icon-wrap').innerHTML = '<i data-lucide="check-circle-2" class="w-8 h-8"></i>';
+                    document.getElementById('modal-title').textContent = 'Siap Memulai Ujian';
+                    lucide.createIcons();
+                }
+            }, 1200);
+        }
+
+        /**
+         * Tutup modal dan reset simulasi
+         */
+        function closeModalAndReset() {
+            isConfirmed = false;
+            document.getElementById('success-modal').classList.add('hidden');
+            updateConfirmationUI();
+            showToast('Simulasi direset');
+        }
+
+        /**
+         * Switcher tampilan Mobile (390px) vs Tablet / Desktop
+         */
+        function setViewport(mode) {
+            const frame = document.getElementById('app-frame');
+            const btnMobile = document.getElementById('btn-vp-mobile');
+            const btnDesktop = document.getElementById('btn-vp-desktop');
+
+            if (mode === 'mobile') {
+                frame.classList.add('mobile-shell');
+                frame.classList.remove('desktop-shell');
+                btnMobile.classList.add('bg-white', 'text-[#00796B]', 'shadow-sm');
+                btnMobile.classList.remove('text-[#595B5E]');
+                btnDesktop.classList.remove('bg-white', 'text-[#00796B]', 'shadow-sm');
+                btnDesktop.classList.add('text-[#595B5E]');
+            } else {
+                frame.classList.remove('mobile-shell');
+                frame.classList.add('desktop-shell');
+                btnDesktop.classList.add('bg-white', 'text-[#00796B]', 'shadow-sm');
+                btnDesktop.classList.remove('text-[#595B5E]');
+                btnMobile.classList.remove('bg-white', 'text-[#00796B]', 'shadow-sm');
+                btnMobile.classList.add('text-[#595B5E]');
+            }
+        }
+
+        /**
+         * Tampilkan notifikasi toast ringan
+         */
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'bg-[#1F2937] text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap';
+            toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#30C0A5]"></span><span>${message}</span>`;
+            container.innerHTML = '';
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 2200);
+        }
+
+        // Inisialisasi ikon Lucide saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+</body>
+
+</html>

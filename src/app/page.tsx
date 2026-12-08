@@ -137,6 +137,19 @@ export default function Home() {
   const [sesiErr, setSesiErr] = useState("");
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
   const [swapCodeOut, setSwapCodeOut] = useState<{ code: string } | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("cbt_conflict_redirect");
+      if (raw) {
+        sessionStorage.removeItem("cbt_conflict_redirect");
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          setConflict(parsed);
+        }
+      }
+    } catch {}
+  }, []);
   const [swapBusy, setSwapBusy] = useState(false);
   const [swapErr, setSwapErr] = useState("");
   const [showSwapSheet, setShowSwapSheet] = useState(false);
@@ -257,40 +270,36 @@ export default function Home() {
       return;
     }
     setErr("");
-    setAcknowledged(false);
-    setKonfirm(true);
-  }
-
-  async function mulai() {
-    setBusy(true);
-    setErr("");
     try {
-      const res = await fetch("/api/mulai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          manual
-            ? { manual: m, examId: effectiveExamId, acknowledged }
-            : { studentId: sid, examId: effectiveExamId, acknowledged }
-        ),
-      });
-      const d = await res.json();
-      if (!res.ok) {
-        setBusy(false);
-        setKonfirm(false);
-        if (d.code === "CONFLICT_DEVICE" && d.conflict) {
-          setSwapCodeOut(null);
-          setSwapErr("");
-          setConflict(d.conflict);
-          return;
-        }
-        return setErr(d.error || "Gagal memulai ujian");
-      }
-      router.push("/ujian");
+      const payload = manual
+        ? {
+            manual: m,
+            examId: effectiveExamId,
+            tingkat,
+            acknowledged: false,
+            display: {
+              nama: m.nama.trim(),
+              kelas: m.ruangKelas,
+              absen: "Otomatis",
+              jurusan: m.jurusan,
+            },
+          }
+        : {
+            studentId: sid,
+            examId: effectiveExamId,
+            tingkat,
+            acknowledged: false,
+            display: {
+              nama: pilih?.nama || "-",
+              kelas: k,
+              absen: String(pilih?.noAbsen ?? "-").padStart(2, "0"),
+              jurusan: pilih?.jurusan || "-",
+            },
+          };
+      sessionStorage.setItem("cbt_pending_login", JSON.stringify(payload));
+      router.push("/konfirmasi-identitas");
     } catch {
-      setBusy(false);
-      setKonfirm(false);
-      setErr("Gagal terhubung ke server. Periksa koneksi internet Anda.");
+      setErr("Gagal menyimpan data konfirmasi. Coba lagi.");
     }
   }
 
@@ -848,183 +857,6 @@ export default function Home() {
           </div>
         </div>
       </main>
-
-      {/* MODAL KONFIRMASI IDENTITAS */}
-      {konfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4">
-          <div
-            className="fixed inset-0 touch-none bg-slate-950/65 sm:bg-slate-950/60 sm:backdrop-blur-sm"
-            onClick={() => !busy && setKonfirm(false)}
-          />
-          <div className="relative flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[92vh] sm:max-w-xl sm:rounded-3xl">
-            <div
-              className="shrink-0 px-6 py-5 text-white"
-              style={{ background: "#0d9488" }}
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-widest text-teal-200">
-                    ASAS Ganjil 2026/2027
-                  </p>
-                  <h2 className="mt-0.5 text-lg font-bold">Konfirmasi Identitas</h2>
-                </div>
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-teal-200">
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
-              <div className="divide-y divide-dashed divide-slate-200 rounded-2xl border border-slate-200 bg-slate-50/80 px-4 py-1 text-sm">
-                <div className="flex items-center justify-between gap-3 py-3">
-                  <span className="text-xs text-slate-500">Nama Peserta</span>
-                  <span className="text-right font-bold text-[#0f172a]">
-                    {manual ? m.nama : pilih?.nama}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3 py-3">
-                  <span className="text-xs text-slate-500">Kelas / Absen</span>
-                  <span className="font-semibold text-slate-800">
-                    {manual ? m.ruangKelas : k} &middot; No. {manual ? "Ditetapkan otomatis" : String(pilih?.noAbsen).padStart(2, "0")}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3 py-3">
-                  <span className="text-xs text-slate-500">Jurusan</span>
-                  <span className="font-semibold text-slate-800">
-                    {manual ? m.jurusan : pilih?.jurusan}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3 py-3">
-                  <span className="text-xs text-slate-500">Mata Pelajaran</span>
-                  <span className="rounded-lg bg-[#f0fdfa] px-2.5 py-1 text-right text-xs font-bold text-[#0f766e] ring-1 ring-teal-200/80">
-                    {activeExam?.judul || "-"}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-3 py-3">
-                  <span className="text-xs text-slate-500">Detail Ujian</span>
-                  <span className="text-right text-xs font-semibold text-slate-700">
-                    {activeExam?._count?.questions ?? "-"} soal &middot;{" "}
-                    {activeExam?.durasiMenit === 0
-                      ? "Tanpa batas waktu"
-                      : `${activeExam?.durasiMenit ?? 60} menit (Min. ${activeExam?.minMenit ?? 30} mnt)`}
-                  </span>
-                </div>
-              </div>
-
-              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-white p-3.5 text-xs font-medium text-slate-700 transition hover:border-slate-300">
-                <input
-                  type="checkbox"
-                  checked={acknowledged}
-                  onChange={(e) => setAcknowledged(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#0d9488]"
-                />
-                <span>
-                  Saya memastikan bahwa nama, kelas, nomor absen, dan jurusan di atas benar-benar milik saya sendiri.
-                </span>
-              </label>
-
-              <div className="mt-4 rounded-2xl border border-amber-300/80 bg-amber-50 px-4 py-3.5 text-[13.5px] leading-relaxed text-amber-950 sm:text-sm">
-                <div className="flex items-center gap-2 text-sm font-bold text-amber-950 sm:text-[15px]">
-                  <svg className="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span>Hal yang Perlu Diperhatikan</span>
-                </div>
-                <ul className="mt-2.5 space-y-2 pl-1 text-amber-900">
-                  {(() => {
-                    const ac = new Set(activeExam?.antiCheat || []);
-                    const larangan: string[] = [];
-                    if (ac.has("KELUAR")) larangan.push("pindah aplikasi/tab");
-                    if (ac.has("SPLIT_SCREEN")) larangan.push("layar terbagi (split screen)");
-                    if (ac.has("KELUAR_FULLSCREEN")) larangan.push("keluar layar penuh");
-                    if (ac.has("COPY_PASTE")) larangan.push("menyalin/menempel teks");
-                    if (ac.has("TOMBOL_BACK")) larangan.push("menekan tombol kembali");
-                    const lockDevice = ac.has("KUNCI_PERANGKAT");
-
-                    return (
-                      <>
-                        <li className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                          <span>
-                            <b>Wajib menggunakan identitas sendiri.</b> Dilarang keras masuk memakai nama atau identitas siswa lain.
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                          <span>
-                            Pastikan <b>koneksi internet &amp; baterai cukup</b>
-                            {ac.has("KELUAR")
-                              ? ", serta aktifkan mode Jangan Ganggu agar notifikasi tidak memicu peringatan keluar."
-                              : "."}
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                          {larangan.length > 0 ? (
-                            <span>
-                              Dilarang {larangan.join(", ")} selama ujian (pelanggaran tercatat otomatis).
-                            </span>
-                          ) : (
-                            <span>
-                              Pengawasan anti-curang tidak diaktifkan pada ujian ini (mode santai).
-                            </span>
-                          )}
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                          <span>
-                            {lockDevice
-                              ? "Ujian terkunci pada perangkat ini. Jawaban tersimpan otomatis."
-                              : "Jawaban tersimpan otomatis. Jika aplikasi tertutup, buka kembali dan masuk dengan identitas yang sama."}
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-amber-600" />
-                          <span>
-                            {activeExam?.durasiMenit === 0 ? (
-                              <>Ujian ini <b>tidak memiliki batas waktu</b> pengerjaan.</>
-                            ) : (
-                              <>Waktu ujian langsung berjalan setelah Anda menekan <b>Mulai</b>.</>
-                            )}
-                          </span>
-                        </li>
-                      </>
-                    );
-                  })()}
-                </ul>
-              </div>
-
-            </div>
-
-            <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-4 sm:px-6">
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setKonfirm(false)}
-                  className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-                >
-                  Periksa Lagi
-                </button>
-                <button
-                  type="button"
-                  disabled={busy || !acknowledged}
-                  onClick={mulai}
-                  className="flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold text-white shadow-md transition disabled:opacity-60"
-                  style={{ background: "#0d9488" }}
-                >
-                  {busy && (
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                  )}
-                  <span>{busy ? "Memuat..." : "Mulai"}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* BOTTOM SHEET: BENTROK PERANGKAT (HP-2 / PEMILIK ASLI) */}
       {conflict && (

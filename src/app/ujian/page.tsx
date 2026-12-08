@@ -62,6 +62,20 @@ export default function Ujian() {
   const [ans, setAns] = useState<Record<string, string>>({});
   const [ragu, setRagu] = useState<Record<string, boolean>>({});
   const [showTour, setShowTour] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
+  const [tourRect, setTourRect] = useState<{
+    top: number;
+    left: number;
+    width: number;
+    height: number;
+    bottom: number;
+    vw: number;
+    vh: number;
+  } | null>(null);
+  const tourSoalRef = useRef<HTMLDivElement | null>(null);
+  const tourFontRef = useRef<HTMLDivElement | null>(null);
+  const tourTimerRef = useRef<HTMLDivElement | null>(null);
+  const tourDockRef = useRef<HTMLDivElement | null>(null);
   const [reviewChecked, setReviewChecked] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [fontSize, setFontSize] = useState(16);
@@ -117,6 +131,44 @@ export default function Ujian() {
       return next;
     });
   };
+
+  useEffect(() => {
+    if (!showTour || warn) {
+      setTourRect(null);
+      return;
+    }
+
+    const targets = [tourSoalRef, tourFontRef, tourTimerRef, tourDockRef];
+    const measure = () => {
+      const el = targets[tourStep]?.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      setTourRect({
+        top: r.top,
+        left: r.left,
+        width: r.width,
+        height: r.height,
+        bottom: r.bottom,
+        vw: window.innerWidth,
+        vh: window.innerHeight,
+      });
+    };
+
+    const el = targets[tourStep]?.current;
+    if (el) {
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    const raf = requestAnimationFrame(measure);
+    const t = window.setTimeout(measure, 180);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(t);
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+    };
+  }, [showTour, warn, tourStep]);
 
   const loadUjian = useCallback(async () => {
     setLoadError("");
@@ -591,7 +643,10 @@ export default function Ujian() {
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 border-b border-[#f1f5f9] bg-white px-3 py-2.5 sm:gap-2 sm:px-5 sm:py-3.5">
             {/* Left: [N] / total + desktop chip */}
             <div className="flex min-w-0 items-center justify-start">
-              <div className="inline-flex h-[34px] items-center gap-1 whitespace-nowrap text-[12.8px] font-semibold text-[#64748b] sm:h-[38px] sm:gap-1.5 sm:text-[14px]">
+              <div
+                ref={tourSoalRef}
+                className="inline-flex h-[34px] items-center gap-1 whitespace-nowrap text-[12.8px] font-semibold text-[#64748b] sm:h-[38px] sm:gap-1.5 sm:text-[14px]"
+              >
                 <span className="inline-flex h-[32px] min-w-[30px] items-center justify-center rounded-[8px] bg-[#0d9488] px-1.5 text-[13.5px] font-bold text-white sm:h-[36px] sm:min-w-[36px] sm:rounded-[10px] sm:px-2.5 sm:text-[14.5px]">
                   {soal ? soal.no : "-"}
                 </span>
@@ -605,6 +660,7 @@ export default function Ujian() {
             {/* Center: Segmented A- | A+ + Ragu-ragu */}
             <div className="flex items-center justify-center gap-1.5">
               <div
+                ref={tourFontRef}
                 role="group"
                 aria-label="Ukuran huruf"
                 className="inline-flex h-[34px] items-center gap-[2px] rounded-[10px] border border-[#e2e8f0] bg-[#f1f5f9] p-[3px] sm:h-[38px] sm:rounded-[12px]"
@@ -651,6 +707,7 @@ export default function Ujian() {
             {/* Right: Fixed-width Timer Pill (.cbt-timer-pill) */}
             <div className="flex items-center justify-end">
               <div
+                ref={tourTimerRef}
                 title={
                   !hasTimeLimit
                     ? "Tanpa batas waktu"
@@ -746,7 +803,7 @@ export default function Ujian() {
 
       {/* Sticky Thumb-Zone Bottom Navigation Dock (.cbt-sticky-dock) */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e2e8f0] bg-white/95 px-3.5 py-2.5 pb-[calc(0.65rem+env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(15,23,42,0.06)] sm:backdrop-blur-md">
-        <div className="mx-auto flex max-w-[820px] items-center justify-between gap-2">
+        <div ref={tourDockRef} className="mx-auto flex max-w-[820px] items-center justify-between gap-2">
           {/* Sebelumnya (.cbt-dock-prev) */}
           <button
             type="button"
@@ -1113,7 +1170,7 @@ export default function Ujian() {
       )}
 
       {/* Prompt Masuk Layar Penuh */}
-      {fsPrompt && !warn && (
+      {fsPrompt && !warn && !showTour && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="fixed inset-0 bg-slate-950/65 sm:backdrop-blur-sm" />
           <div className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-[#e2e8f0] bg-white shadow-2xl">
@@ -1214,83 +1271,125 @@ export default function Ujian() {
         );
       })()}
 
-      {/* Tour Singkat Tampilan Ujian (muncul 1x saat masuk) */}
-      {showTour && !warn && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
-          <div className="fixed inset-0 bg-[#0f172a]/60 sm:backdrop-blur-xs" />
-          <div className="relative w-full max-w-md overflow-hidden rounded-t-[24px] bg-white shadow-2xl sm:rounded-[20px]">
-            <div className="bg-[#0d9488] px-5 py-4 text-white">
-              <p className="text-[10.5px] font-bold uppercase tracking-widest text-teal-100">
-                Panduan Singkat
-              </p>
-              <h3 className="mt-0.5 text-base font-extrabold">Mengenal Tampilan Ujian</h3>
-            </div>
-            <div className="space-y-2.5 p-5 text-xs text-[#334155]">
-              <div className="flex items-start gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
-                <span className="shrink-0 rounded-lg bg-[#0d9488] px-2 py-1 text-[11px] font-bold text-white">
-                  1 / {totalSoal}
+      {/* Spotlight Tour Singkat Tampilan Ujian (muncul 1x saat masuk) */}
+      {showTour && !warn && tourRect && (() => {
+        const steps = [
+          {
+            title: "Nomor & Progres Soal",
+            desc: `Menampilkan nomor soal yang sedang dibuka dari total ${totalSoal} soal.`,
+          },
+          {
+            title: "Ukuran Teks (A- / A+)",
+            desc: "Ketuk A- atau A+ untuk memperkecil maupun memperbesar ukuran teks soal dan pilihan jawaban.",
+          },
+          {
+            title: "Penghitung Waktu",
+            desc: hasTimeLimit
+              ? "Menunjukkan sisa waktu ujian. Jawaban tersimpan otomatis setiap kali Anda menjawab."
+              : "Ujian ini tanpa batas waktu. Jawaban Anda tetap tersimpan otomatis.",
+          },
+          {
+            title: "Navigasi & Daftar Soal",
+            desc: "Gunakan Sebelumnya / Berikutnya untuk berpindah soal, atau Daftar Soal untuk melompat ke nomor mana saja.",
+          },
+        ];
+        const step = steps[tourStep] || steps[0];
+        const pad = 6;
+        const boxTop = Math.max(4, tourRect.top - pad);
+        const boxLeft = Math.max(4, tourRect.left - pad);
+        const boxWidth = Math.min(tourRect.vw - 8, tourRect.width + pad * 2);
+        const boxHeight = tourRect.height + pad * 2;
+        const cardWidth = Math.min(340, tourRect.vw - 32);
+        const showAbove = tourRect.bottom + 215 > tourRect.vh;
+        const idealLeft = tourRect.left + tourRect.width / 2 - cardWidth / 2;
+        const cardLeft = Math.max(16, Math.min(tourRect.vw - cardWidth - 16, idealLeft));
+
+        const closeTour = () => {
+          setShowTour(false);
+          setTourStep(0);
+          try {
+            if (d?.mulai) sessionStorage.setItem("cbt_tour_" + d.mulai, "1");
+          } catch {}
+        };
+
+        return (
+          <div className="fixed inset-0 z-50">
+            <div
+              className="pointer-events-none fixed rounded-xl border-2 border-[#14b8a6] transition-all duration-300"
+              style={{
+                top: boxTop,
+                left: boxLeft,
+                width: boxWidth,
+                height: boxHeight,
+                boxShadow: "0 0 0 9999px rgba(2, 6, 23, 0.78)",
+              }}
+            />
+
+            <div
+              className="fixed z-10 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl transition-all duration-300"
+              style={{
+                width: cardWidth,
+                left: cardLeft,
+                ...(showAbove
+                  ? { bottom: Math.max(16, tourRect.vh - boxTop + 12) }
+                  : { top: Math.min(tourRect.vh - 200, boxTop + boxHeight + 12) }),
+              }}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-full bg-[#f0fdfa] px-2.5 py-0.5 text-[11px] font-bold text-[#0f766e]">
+                  Panduan {tourStep + 1} / {steps.length}
                 </span>
-                <p>
-                  Menunjukkan nomor soal yang sedang dibuka dan progres pengerjaan Anda.
-                </p>
-              </div>
-              <div className="flex items-start gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
-                <span className="shrink-0 rounded-lg border border-[#e2e8f0] bg-white px-2 py-1 text-[11px] font-bold text-[#0f172a]">
-                  Navigasi
-                </span>
-                <p>
-                  Gunakan tombol <b>Sebelumnya</b> &amp; <b>Berikutnya</b> (atau geser layar ke kiri/kanan), dan ketuk <b>Daftar Soal</b> di tengah bawah untuk melompat ke nomor mana saja.
-                </p>
-              </div>
-              <div className="flex items-start gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
-                <span className="shrink-0 rounded-lg border border-[#e2e8f0] bg-white px-2 py-1 text-[11px] font-bold text-[#0f172a]">
-                  A- / A+
-                </span>
-                <p>
-                  Untuk memperkecil atau memperbesar ukuran tulisan soal dan pilihan jawaban.
-                </p>
-              </div>
-              <div className="flex items-start gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-3 text-[#92400e]">
-                <span className="shrink-0 rounded-lg border border-[#f59e0b] bg-white px-2 py-1 text-[11px] font-bold text-[#b45309]">
-                  Ragu
-                </span>
-                <p>
-                  Tandai soal yang masih ragu-ragu agar mudah dicek ulang sebelum menekan <b>Selesai</b>.
-                </p>
-              </div>
-              <div className="flex items-start gap-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] p-3">
-                <span className="shrink-0 rounded-lg border border-[#fecdd3] bg-[#fff1f2] px-2 py-1 text-[11px] font-bold text-[#e11d48]">
-                  Waktu
-                </span>
-                <p>
-                  {hasTimeLimit ? (
-                    <>
-                      Jawaban <b>tersimpan otomatis</b>. Tombol <b>Selesai</b> aktif setelah melewati waktu minimal pengerjaan.
-                    </>
-                  ) : (
-                    <>
-                      Ujian ini <b>tanpa batas waktu</b>. Jawaban tersimpan otomatis dan tombol <b>Selesai</b> dapat ditekan kapan saja.
-                    </>
-                  )}
-                </p>
+                <button
+                  type="button"
+                  onClick={closeTour}
+                  className="text-xs font-semibold text-slate-400 transition hover:text-slate-600"
+                >
+                  Lewati
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setShowTour(false);
-                  try {
-                    if (d?.mulai) sessionStorage.setItem("cbt_tour_" + d.mulai, "1");
-                  } catch {}
-                }}
-                className="mt-2 flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#0d9488] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#0f766e]"
-              >
-                Mengerti, Mulai Mengerjakan
-              </button>
+              <h3 className="mt-2.5 text-sm font-extrabold text-[#0f172a]">
+                {step.title}
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                {step.desc}
+              </p>
+
+              <div className="mt-4 flex items-center justify-between gap-2">
+                {tourStep > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setTourStep((s) => Math.max(0, s - 1))}
+                    className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                  >
+                    Sebelumnya
+                  </button>
+                ) : (
+                  <span />
+                )}
+
+                {tourStep < steps.length - 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => setTourStep((s) => Math.min(steps.length - 1, s + 1))}
+                    className="rounded-xl bg-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e]"
+                  >
+                    Lanjut
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={closeTour}
+                    className="rounded-xl bg-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#0f766e]"
+                  >
+                    Mulai Mengerjakan
+                  </button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
