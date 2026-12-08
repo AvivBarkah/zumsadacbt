@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -51,6 +52,8 @@ export async function POST(req: Request) {
           },
         });
       });
+      revalidateTag("siswa-list");
+      revalidateTag("kelas-list");
     }
   }
 

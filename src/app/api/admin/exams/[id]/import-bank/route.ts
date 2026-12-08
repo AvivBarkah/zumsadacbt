@@ -53,5 +53,6 @@ export async function POST(req: Request, { params }: Ctx) {
   });
 
   revalidateTag(`exam-questions-${examId}`);
+  revalidateTag("exams-active");
   return Response.json({ ok: true, copied: source.length });
 }

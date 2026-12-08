@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { isAdmin, unauthorized } from "@/lib/auth";
@@ -49,6 +50,8 @@ export async function POST(req: Request) {
           isManual: true,
         },
       });
+      revalidateTag("siswa-list");
+      revalidateTag("kelas-list");
       return Response.json({ student }, { status: 201 });
     } catch {
       return Response.json(
@@ -60,7 +63,10 @@ export async function POST(req: Request) {
 
   const text = await req.text();
   try {
-    return Response.json(await importSiswaCsv(text));
+    const result = await importSiswaCsv(text);
+    revalidateTag("siswa-list");
+    revalidateTag("kelas-list");
+    return Response.json(result);
   } catch {
     return Response.json({ error: "File CSV tidak terbaca. Pastikan format kolom benar." }, { status: 400 });
   }
@@ -87,6 +93,8 @@ export async function PATCH(req: Request) {
         jenisKelamin: parsed.data.jenisKelamin || null,
       },
     });
+    revalidateTag("siswa-list");
+    revalidateTag("kelas-list");
     return Response.json({ student });
   } catch {
     return Response.json({ error: "Gagal memperbarui data siswa (duplikat atau tidak ditemukan)." }, { status: 400 });
@@ -99,6 +107,8 @@ export async function DELETE(req: Request) {
   if (!id) return Response.json({ error: "ID siswa wajib diisi" }, { status: 400 });
   try {
     await prisma.student.delete({ where: { id } });
+    revalidateTag("siswa-list");
+    revalidateTag("kelas-list");
     return Response.json({ ok: true });
   } catch {
     return Response.json({ error: "Siswa tidak ditemukan atau gagal dihapus." }, { status: 404 });

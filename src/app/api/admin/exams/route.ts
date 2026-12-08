@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { isAdmin, unauthorized } from "@/lib/auth";
@@ -53,5 +54,6 @@ export async function POST(req: Request) {
     },
     include: { _count: { select: { questions: true, submissions: true } } },
   });
+  revalidateTag("exams-active");
   return Response.json({ exam }, { status: 201 });
 }

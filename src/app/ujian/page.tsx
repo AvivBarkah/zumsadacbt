@@ -60,6 +60,7 @@ export default function Ujian() {
   const router = useRouter();
   const [d, setD] = useState<Data | null>(null);
   const [ans, setAns] = useState<Record<string, string>>({});
+  const [ragu, setRagu] = useState<Record<string, boolean>>({});
   const [showTour, setShowTour] = useState(false);
   const [tourStep, setTourStep] = useState(0);
   const [tourRect, setTourRect] = useState<{
@@ -74,6 +75,7 @@ export default function Ujian() {
   const tourSoalRef = useRef<HTMLDivElement | null>(null);
   const tourFontRef = useRef<HTMLDivElement | null>(null);
   const tourTimerRef = useRef<HTMLDivElement | null>(null);
+  const tourRaguRef = useRef<HTMLButtonElement | null>(null);
   const tourDockRef = useRef<HTMLDivElement | null>(null);
   const [reviewChecked, setReviewChecked] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
@@ -137,7 +139,7 @@ export default function Ujian() {
       return;
     }
 
-    const targets = [tourSoalRef, tourFontRef, tourTimerRef, tourDockRef];
+    const targets = [tourSoalRef, tourFontRef, tourTimerRef, tourRaguRef, tourDockRef];
     const measure = () => {
       const el = targets[tourStep]?.current;
       if (!el) return;
@@ -196,6 +198,11 @@ export default function Ujian() {
           dirty.current = true;
         }
       }
+      let localRagu: Record<string, boolean> = {};
+      try {
+        localRagu = JSON.parse(localStorage.getItem("cbt_ragu_" + j.mulai) || "{}");
+      } catch {}
+      setRagu(localRagu);
       try {
         if (!sessionStorage.getItem("cbt_tour_" + j.mulai)) setShowTour(true);
       } catch {}
@@ -268,6 +275,7 @@ export default function Ujian() {
     if (d?.mulai) {
       try {
         localStorage.removeItem("cbt_ans_" + d.mulai);
+        localStorage.removeItem("cbt_ragu_" + d.mulai);
       } catch {}
     }
     if (document.fullscreenElement) {
@@ -313,6 +321,13 @@ export default function Ujian() {
       localStorage.setItem("cbt_ans_" + d.mulai, JSON.stringify(ans));
     } catch {}
   }, [ans, d?.mulai]);
+
+  useEffect(() => {
+    if (!d?.mulai) return;
+    try {
+      localStorage.setItem("cbt_ragu_" + d.mulai, JSON.stringify(ragu));
+    } catch {}
+  }, [ragu, d?.mulai]);
 
   // Deteksi anti-cheat (mode peringatan + catat log, sesuai pengaturan ujian di admin)
   useEffect(() => {
@@ -755,6 +770,35 @@ export default function Ujian() {
                 </div>
               )}
 
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#f1f5f9] pt-4">
+                <button
+                  ref={tourRaguRef}
+                  type="button"
+                  onClick={() => setRagu((prev) => ({ ...prev, [soal.id]: !prev[soal.id] }))}
+                  className={`inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition active:scale-[0.98] ${
+                    ragu[soal.id]
+                      ? "border-[#f59e0b] bg-[#fffbeb] text-[#b45309] shadow-sm"
+                      : "border-[#e2e8f0] bg-[#f8fafc] text-[#475569] hover:border-[#f59e0b]/60 hover:text-[#b45309]"
+                  }`}
+                >
+                  <span
+                    className={`flex h-4 w-4 items-center justify-center rounded border text-[10px] ${
+                      ragu[soal.id]
+                        ? "border-[#f59e0b] bg-[#f59e0b] text-white"
+                        : "border-[#cbd5e1] bg-white text-transparent"
+                    }`}
+                  >
+                    ✓
+                  </span>
+                  <span>Ragu-ragu</span>
+                </button>
+                {ragu[soal.id] && (
+                  <span className="text-[11px] font-semibold text-[#b45309]">
+                    Ditandai untuk dicek ulang
+                  </span>
+                )}
+              </div>
+
               {msg && (
                 <div className="mt-4 rounded-[12px] border border-[#fecdd3] bg-[#fff1f2] p-3 text-sm text-[#e11d48]">
                   {msg}
@@ -897,6 +941,7 @@ export default function Ujian() {
                   const active = idx === currentIdx;
                   const val = (ans[item.id] || "").trim();
                   const done = val.length > 0;
+                  const isRagu = !!ragu[item.id];
                   return (
                     <button
                       key={item.id}
@@ -908,16 +953,24 @@ export default function Ujian() {
                       className={`relative flex h-[48px] items-center justify-center rounded-[10px] border text-[14px] font-bold transition active:scale-95 ${
                         active
                           ? "border-[#0d9488] bg-[#0d9488] text-white ring-2 ring-[#0d9488]/30 ring-offset-1"
+                          : isRagu
+                          ? "border-[#f59e0b] bg-[#fffbeb] text-[#b45309]"
                           : done
                           ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
                           : "border-[#cbd5e1] bg-white text-[#334155] hover:bg-[#f8fafc]"
                       }`}
                     >
                       <span>{item.no}</span>
-                      {done && (
-                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
-                          ✓
+                      {isRagu ? (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#f59e0b] text-[9px] font-bold text-white shadow-sm">
+                          ?
                         </span>
+                      ) : (
+                        done && (
+                          <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#059669] text-[9px] font-bold text-white shadow-sm">
+                            ✓
+                          </span>
+                        )
                       )}
                     </button>
                   );
@@ -932,6 +985,9 @@ export default function Ujian() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#10b981] bg-[#ecfdf5]" /> Terjawab
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-3 w-3 rounded-[4px] border border-[#f59e0b] bg-[#fffbeb]" /> Ragu
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-3 w-3 rounded-[4px] border border-[#cbd5e1] bg-white" /> Belum
@@ -1005,6 +1061,7 @@ export default function Ujian() {
               <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-6">
                 {qs.map((item, idx) => {
                   const done = (ans[item.id] || "").trim().length > 0;
+                  const isRagu = !!ragu[item.id];
                   return (
                     <button
                       key={item.id}
@@ -1015,16 +1072,24 @@ export default function Ujian() {
                         setShowConfirm(false);
                       }}
                       className={`relative flex h-10 items-center justify-center rounded-lg border text-xs font-bold transition active:scale-95 ${
-                        done
+                        isRagu
+                          ? "border-[#f59e0b] bg-[#fffbeb] text-[#b45309]"
+                          : done
                           ? "border-[#10b981] bg-[#ecfdf5] text-[#059669]"
                           : "border-slate-300 bg-white text-slate-600 hover:bg-slate-50"
                       }`}
                     >
                       <span>{item.no}</span>
-                      {done && (
-                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#059669] text-[8px] font-bold text-white">
-                          ✓
+                      {isRagu ? (
+                        <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#f59e0b] text-[8px] font-bold text-white">
+                          ?
                         </span>
+                      ) : (
+                        done && (
+                          <span className="absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[#059669] text-[8px] font-bold text-white">
+                            ✓
+                          </span>
+                        )
                       )}
                     </button>
                   );
@@ -1218,6 +1283,10 @@ export default function Ujian() {
             desc: hasTimeLimit
               ? "Menunjukkan sisa waktu ujian. Jawaban tersimpan otomatis setiap kali Anda menjawab."
               : "Ujian ini tanpa batas waktu. Jawaban Anda tetap tersimpan otomatis.",
+          },
+          {
+            title: "Tandai Ragu-ragu",
+            desc: "Ketuk tombol ini jika Anda masih ragu dengan jawaban agar mudah dicek ulang di Daftar Soal.",
           },
           {
             title: "Navigasi & Daftar Soal",

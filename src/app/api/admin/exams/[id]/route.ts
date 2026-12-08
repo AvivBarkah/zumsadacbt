@@ -81,6 +81,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
   const exam = await prisma.exam.update({ where: { id }, data });
   revalidateTag(`exam-questions-${id}`);
+  revalidateTag("exams-active");
   return Response.json({ exam });
 }
 
@@ -90,6 +91,7 @@ export async function DELETE(_: Request, { params }: Ctx) {
   try {
     await prisma.exam.delete({ where: { id } });
     revalidateTag(`exam-questions-${id}`);
+    revalidateTag("exams-active");
     return Response.json({ ok: true });
   } catch {
     return Response.json({ error: "Ujian tidak ditemukan" }, { status: 404 });

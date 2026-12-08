@@ -39,6 +39,7 @@ export async function POST(req: Request, { params }: Ctx) {
     if (!existing) return Response.json({ error: "Soal tidak ditemukan pada ujian ini" }, { status: 404 });
     const r = await prisma.question.update({ where: { id: q.id }, data });
     revalidateTag(`exam-questions-${examId}`);
+    revalidateTag("exams-active");
     return Response.json({ question: r });
   }
   const last = await prisma.question.aggregate({ where: { examId }, _max: { urutan: true } });
@@ -46,6 +47,7 @@ export async function POST(req: Request, { params }: Ctx) {
     data: { ...data, examId, urutan: (last._max.urutan || 0) + 1 },
   });
   revalidateTag(`exam-questions-${examId}`);
+  revalidateTag("exams-active");
   return Response.json({ question: r });
 }
 
@@ -69,5 +71,6 @@ export async function DELETE(req: Request, { params }: Ctx) {
   if (!qid) return Response.json({ error: "qid" }, { status: 400 });
   await prisma.question.deleteMany({ where: { id: qid, examId } });
   revalidateTag(`exam-questions-${examId}`);
+  revalidateTag("exams-active");
   return Response.json({ ok: true });
 }

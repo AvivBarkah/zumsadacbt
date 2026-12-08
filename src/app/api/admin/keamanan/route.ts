@@ -1,3 +1,4 @@
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { isAdmin, unauthorized } from "@/lib/auth";
@@ -110,5 +111,6 @@ export async function PUT(req: Request) {
     }),
   ]);
 
+  revalidateTag("exams-active");
   return Response.json({ ok: true, antiCheat: parsed.data.antiCheat, exambroUa: cleanUa });
 }
